@@ -3,6 +3,8 @@ package com.example.dascamp.controllers
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.Firebase
@@ -78,19 +80,20 @@ object CampImages {
         val decoded = resolver.openInputStream(source)?.use {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
         } ?: return null
-        val longEdge = max(decoded.width, decoded.height).coerceAtLeast(1)
+        val oriented = applyOrientation(decoded, readOrientation(context, source))
+        val longEdge = max(oriented.width, oriented.height).coerceAtLeast(1)
         val scale = MAX_EDGE.toFloat() / longEdge
         val scaled = if (scale < 1f) {
             Bitmap.createScaledBitmap(
-                decoded,
-                (decoded.width * scale).toInt().coerceAtLeast(1),
-                (decoded.height * scale).toInt().coerceAtLeast(1),
+                oriented,
+                (oriented.width * scale).toInt().coerceAtLeast(1),
+                (oriented.height * scale).toInt().coerceAtLeast(1),
                 true
             )
         } else {
-            decoded
+            oriented
         }
-        if (scaled != decoded) decoded.recycle()
+        if (scaled != oriented) oriented.recycle()
         var quality = 70
         var bytes: ByteArray
         do {
@@ -101,5 +104,42 @@ object CampImages {
         } while (bytes.size > MAX_BYTES && quality >= 40)
         scaled.recycle()
         return if (bytes.size > MAX_BYTES) null else bytes
+    }
+
+    /** Camera photos are often stored sideways, with the real rotation in this tag. */
+    private fun readOrientation(context: Context, source: Uri): Int {
+        return try {
+            context.contentResolver.openInputStream(source)?.use { stream ->
+                ExifInterface(stream).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL
+                )
+            } ?: ExifInterface.ORIENTATION_NORMAL
+        } catch (_: Exception) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
+    }
+
+    private fun applyOrientation(bitmap: Bitmap, orientation: Int): Bitmap {
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.preScale(-1f, 1f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.preScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.postRotate(90f)
+                matrix.preScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.postRotate(270f)
+                matrix.preScale(-1f, 1f)
+            }
+            else -> return bitmap
+        }
+        val turned = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        if (turned != bitmap) bitmap.recycle()
+        return turned
     }
 }
