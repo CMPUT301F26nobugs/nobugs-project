@@ -46,11 +46,11 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
 
     /** Displays notification */
     fun showNotification(title: String, body: String) {
-        val channelId = "dascamp_default"
+        val channelId = "dascamp_alerts"
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
-                channelId, "DasCamp notifications", NotificationManager.IMPORTANCE_DEFAULT
+                channelId, "DasCamp alerts", NotificationManager.IMPORTANCE_HIGH
             )
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
@@ -68,10 +68,11 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         )
 
         val notification = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(R.mipmap.ic_launcher) // swap for R.drawable.ic_stat_ic_notification if you create it
+            .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
             .setContentText(body)
             .setContentIntent(pendingIntent)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .build()
 

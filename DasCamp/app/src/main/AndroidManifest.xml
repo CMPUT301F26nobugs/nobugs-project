@@ -43,6 +43,11 @@
             </intent-filter>
         </service>
 
+        <!-- Channel FCM uses for background/closed-app notifications -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="dascamp_alerts" />
+
     </application>
 
 </manifest>
