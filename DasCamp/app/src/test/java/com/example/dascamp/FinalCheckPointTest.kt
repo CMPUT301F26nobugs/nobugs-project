@@ -17,6 +17,8 @@ import com.example.dascamp.model.Campsite
 import com.example.dascamp.model.CampsiteReview
 import com.example.dascamp.model.DateRange
 import com.example.dascamp.model.Lottery
+import com.example.dascamp.model.LotteryDrawRules
+import com.example.dascamp.model.LotteryProposalAction
 import com.example.dascamp.model.LotteryProposalStatus
 import com.example.dascamp.model.LotteryStatus
 import com.example.dascamp.model.Notification
@@ -34,6 +36,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Random
 
 /**
  * JUnit tests for the final checkpoint user stories.
@@ -168,6 +171,54 @@ class FinalCheckPointTest {
         val result = controller.searchCampsites(startDate = "2099-06-01", endDate = "2099-06-05")
         assertEquals(1, result.size)
         assertEquals("camp-B", result[0].id)
+    }
+
+    @Test
+    fun searchCampsites_minimumStayRequiresConsecutiveAvailableDays() {
+        // US 01.01.02, date-range search
+        val store = makeStore(entrantId)
+        store.addReservation(
+            makeReservation("res-1", entrantId, "2099-06-02", "2099-06-02", ReservationStatus.ACTIVE)
+        )
+        val controller = CampsiteController(store)
+
+        val twoDayStay = controller.searchCampsites(
+            query = "Lake View",
+            startDate = "2099-06-01",
+            endDate = "2099-06-03",
+            minimumStayDays = 2
+        )
+        val oneDayStay = controller.searchCampsites(
+            query = "Lake View",
+            startDate = "2099-06-01",
+            endDate = "2099-06-03",
+            minimumStayDays = 1
+        )
+
+        assertTrue(twoDayStay.isEmpty())
+        assertEquals(listOf("camp-A"), oneDayStay.map { it.id })
+    }
+
+    @Test
+    fun searchCampsites_reversedDatesAndZeroMinimumStay_returnNoResults() {
+        // US 01.01.02, invalid date-range filters
+        val controller = CampsiteController(makeStore(entrantId))
+
+        assertTrue(
+            controller.searchCampsites(
+                query = "Lake View",
+                startDate = "2099-06-03",
+                endDate = "2099-06-01"
+            ).isEmpty()
+        )
+        assertTrue(
+            controller.searchCampsites(
+                query = "Lake View",
+                startDate = "2099-06-01",
+                endDate = "2099-06-03",
+                minimumStayDays = 0
+            ).isEmpty()
+        )
     }
 
     @Test
@@ -378,12 +429,132 @@ class FinalCheckPointTest {
     fun setNotifications_off_inboxIsEmpty() {
         // US 01.10.01
         val store = makeStore(entrantId)
-        store.addNotification(Notification(id = "n1", recipientId = entrantId, message = "hi", type = NotificationType.WIN))
+        val win = Notification(
+            id = "n1",
+            recipientId = entrantId,
+            message = "hi",
+            type = NotificationType.WIN,
+            winCelebrationDismissed = false
+        )
+        store.addNotification(win)
         ProfileController(store).setNotifications(false)
         val user = store.currentUser
         assertNotNull(user)
         assertFalse(user!!.notificationsOn)
         assertEquals(0, NotificationsController(store).inbox().size)
+        assertTrue(NotificationsController(store).pendingWinCelebrations().isEmpty())
+    }
+
+    @Test
+    fun pendingWinCelebrations_showsUndismissedWinsOldestFirst() {
+        // Separate win-celebration popup; the inbox remains newest-first
+        val store = makeStore(entrantId)
+        store.addNotification(
+            Notification(
+                id = "win-new",
+                recipientId = entrantId,
+                sentAt = "30",
+                type = NotificationType.WIN,
+                winCelebrationDismissed = false
+            )
+        )
+        store.addNotification(
+            Notification(
+                id = "win-old",
+                recipientId = entrantId,
+                sentAt = "10",
+                type = NotificationType.WIN,
+                winCelebrationDismissed = false
+            )
+        )
+        store.addNotification(
+            Notification(
+                id = "already-dismissed",
+                recipientId = entrantId,
+                sentAt = "5",
+                type = NotificationType.WIN,
+                winCelebrationDismissed = true
+            )
+        )
+        store.addNotification(
+            Notification(
+                id = "loss",
+                recipientId = entrantId,
+                sentAt = "1",
+                type = NotificationType.LOSE,
+                winCelebrationDismissed = false
+            )
+        )
+
+        val pending = NotificationsController(store).pendingWinCelebrations()
+
+        assertEquals(listOf("win-old", "win-new"), pending.map { it.id })
+    }
+
+    @Test
+    fun acknowledgeWinCelebration_dismissesPopupButKeepsInboxNotification() {
+        val store = makeStore(entrantId)
+        val win = Notification(
+            id = "win-1",
+            recipientId = entrantId,
+            message = "You won",
+            type = NotificationType.WIN,
+            winCelebrationDismissed = false
+        )
+        store.addNotification(win)
+        val controller = NotificationsController(store)
+
+        controller.acknowledgeWinCelebration(win)
+
+        assertTrue(controller.pendingWinCelebrations().isEmpty())
+        assertEquals(1, controller.inbox().size)
+        assertTrue(store.notifications.single().winCelebrationDismissed)
+    }
+
+    @Test
+    fun ownerInbox_showsOwnerRequestsButNotEntrantLotteryResults() {
+        // Owner and entrant inboxes have separate notification type filters
+        val store = makeStore(ownerId)
+        store.addNotification(
+            Notification(
+                id = "request",
+                recipientId = ownerId,
+                sentAt = "10",
+                type = NotificationType.LOTTERY_USE_REQUEST
+            )
+        )
+        store.addNotification(
+            Notification(
+                id = "proposal-update",
+                recipientId = ownerId,
+                sentAt = "20",
+                type = NotificationType.LOTTERY_PROPOSAL_UPDATE
+            )
+        )
+        store.addNotification(
+            Notification(
+                id = "entrant-win",
+                recipientId = ownerId,
+                sentAt = "30",
+                type = NotificationType.WIN
+            )
+        )
+        store.addNotification(
+            Notification(
+                id = "owner-message",
+                recipientId = ownerId,
+                sentAt = "40",
+                type = NotificationType.OWNER_MESSAGE
+            )
+        )
+
+        val controller = NotificationsController(store)
+
+        assertEquals(
+            listOf("proposal-update", "request"),
+            controller.ownerInbox().map { it.id }
+        )
+        assertEquals(listOf("owner-message"), controller.inbox().map { it.id })
     }
 
     @Test
@@ -545,6 +716,62 @@ class FinalCheckPointTest {
         assertEquals("Owen Owner", conversations[0].otherName)
     }
 
+    @Test
+    fun message_ownerCanStartLotteryConversation() {
+        // US 02.12.01, messaging wow factor
+        val store = makeStore(ownerId)
+        store.addLottery(makeLottery(listOf("camp-A"), LotteryStatus.OPEN, adaWaiting()))
+        val controller = MessageController(store)
+
+        val error = controller.send(
+            ownerId = ownerId,
+            entrantId = entrantId,
+            body = "Please review the campsite rules.",
+            lotteryId = "lot-1",
+            fromOwner = true
+        )
+
+        assertNull(error)
+        assertEquals(1, store.messages.size)
+        assertEquals(ownerId, store.messages.single().senderId)
+        assertEquals(entrantId, store.messages.single().receiverId)
+        assertEquals(1, controller.ownerConversations().size)
+        assertEquals("Ada", controller.ownerConversations().single().otherName)
+    }
+
+    @Test
+    fun message_existingLotteryConversationRemainsReplyableAfterLeavingWaitlist() {
+        // Existing pair conversations remain open after lottery participation ends
+        val store = makeStore(entrantId)
+        val lottery = makeLottery(listOf("camp-A"), LotteryStatus.OPEN, adaWaiting())
+        store.addLottery(lottery)
+        val controller = MessageController(store)
+
+        assertNull(
+            controller.send(
+                ownerId = ownerId,
+                entrantId = entrantId,
+                body = "First message",
+                lotteryId = lottery.id
+            )
+        )
+        store.updateLottery(lottery.copy(entrants = emptyList()))
+
+        assertNull(
+            controller.send(
+                ownerId = ownerId,
+                entrantId = entrantId,
+                body = "Follow-up after leaving"
+            )
+        )
+        assertEquals(2, store.messages.size)
+
+        val ownerStore = makeStore(ownerId)
+        store.messages.forEach(ownerStore::addMessage)
+        val ownerConversation = MessageController(ownerStore).ownerConversations().single()
+        assertEquals("Follow-up after leaving", ownerConversation.latestMessage.body)
+    }
+
     // OWNER
 
     @Test
@@ -641,6 +868,58 @@ class FinalCheckPointTest {
         assertEquals(1, selected)
         assertEquals(1, store.notifications.size)
         assertEquals(NotificationType.WIN, store.notifications[0].type)
+    }
+
+    @Test
+    fun manualDraw_creatorCanDrawEarlyAndReceivesNormalWinResult() {
+        // US 02.05.01, owner-initiated draw uses the shared draw rules
+        val lottery = makeLottery(
+            listOf("camp-A"),
+            LotteryStatus.OPEN,
+            listOf(
+                WaitlistEntrant(entrantId = entrantId, name = "Ada"),
+                WaitlistEntrant(entrantId = otherEntrantId, name = "Ben")
+            )
+        ).copy(
+            creatorId = ownerId,
+            bookingStart = "2099-06-01",
+            bookingEnd = "9999-12-31"
+        )
+
+        val result = LotteryDrawRules.draw(
+            lottery = lottery,
+            today = LotteryDrawRules.today(),
+            now = System.currentTimeMillis(),
+            requesterId = ownerId,
+            manual = true,
+            random = Random(0)
+        )
+
+        assertNull(result.error)
+        assertEquals(LotteryStatus.DRAWN, result.lottery?.status)
+        assertEquals(LotteryDrawRules.today(), result.lottery?.bookingStart)
+        assertEquals(1, result.lottery?.entrants?.count { it.status == WaitlistStatus.SELECTED })
+        assertEquals(1, result.notifications.size)
+        assertEquals(NotificationType.WIN, result.notifications.single().type)
+    }
+
+    @Test
+    fun manualDraw_nonCreatorIsRejected() {
+        val lottery = makeLottery(listOf("camp-A"), LotteryStatus.OPEN, adaWaiting())
+            .copy(creatorId = ownerId)
+
+        val result = LotteryDrawRules.draw(
+            lottery = lottery,
+            today = LotteryDrawRules.today(),
+            now = System.currentTimeMillis(),
+            requesterId = otherOwnerId,
+            manual = true,
+            random = Random(0)
+        )
+
+        assertEquals("Only the lottery creator can draw winners", result.error)
+        assertNull(result.lottery)
+        assertTrue(result.notifications.isEmpty())
     }
 
     @Test
@@ -753,6 +1032,22 @@ class FinalCheckPointTest {
     }
 
     @Test
+    fun validateNoOverlap_sharedAvailabilityBoundaryCountsAsOverlap() {
+        // A single shared available date is an overlap under the current inclusive rule
+        val store = makeStore(ownerId)
+        store.addLottery(makeLottery(listOf("camp-A"), LotteryStatus.DRAWN, adaWon()))
+        val candidate = Lottery(
+            id = "lot-2",
+            campsiteIds = listOf("camp-A"),
+            bookingStart = "2099-08-31",
+            bookingEnd = "2099-09-10",
+            status = LotteryStatus.OPEN
+        )
+
+        assertNotNull(LotteryProposalController(store).validateNoOverlap(candidate))
+    }
+
+    @Test
     fun defaultApprovalDeadline_isDayBeforeRegistration() {
         // US 02.04.08
         val controller = LotteryProposalController(makeStore(ownerId))
@@ -790,6 +1085,26 @@ class FinalCheckPointTest {
         assertEquals(1, store.notifications.size)
         assertEquals(otherOwnerId, store.notifications[0].recipientId)
         assertEquals(NotificationType.LOTTERY_USE_REQUEST, store.notifications[0].type)
+    }
+
+    @Test
+    fun createProposal_multipleCampsitesFromOnePartnerOwnerNeedOneApproval() {
+        // One owner approval covers all of that owner's selected campsites
+        val store = makeSharedStore()
+        store.addCampsite(makeCampsite("camp-D", "Creekside", "Hinton", 5, otherOwnerId))
+        val controller = LotteryProposalController(store)
+
+        val result = controller.createProposal(
+            makeSharedLottery(listOf("camp-A", "camp-C", "camp-D")),
+            "2099-04-30"
+        )
+
+        assertNull(result.error)
+        val proposal = store.lotteryProposals.single()
+        assertEquals(2, proposal.ownerApprovals.size)
+        val partnerApproval = proposal.ownerApprovals.single { it.ownerId == otherOwnerId }
+        assertEquals(setOf("camp-C", "camp-D"), partnerApproval.campsiteIds.toSet())
+        assertEquals(1, store.notifications.count { it.recipientId == otherOwnerId })
     }
 
     @Test
@@ -831,6 +1146,25 @@ class FinalCheckPointTest {
         controller.respond("shared-1", otherOwnerId, false)
         assertEquals(LotteryProposalStatus.REJECTED, store.lotteryProposals[0].status)
         assertEquals(0, store.lotteries.size)
+    }
+
+    @Test
+    fun respond_afterApprovalDeadline_marksProposalExpiredAndNotifiesOwners() {
+        val store = makeSharedStore()
+        val controller = LotteryProposalController(store)
+        controller.createProposal(makeSharedLottery(listOf("camp-A", "camp-C")), "2099-04-30")
+        val proposal = store.lotteryProposals.single().copy(approvalDeadlineAt = 0L)
+        store.createLotteryProposal(proposal, emptyList())
+
+        val result = controller.respond("shared-1", otherOwnerId, true).result
+
+        assertEquals(LotteryProposalAction.EXPIRED, result)
+        assertEquals(LotteryProposalStatus.EXPIRED, store.lotteryProposals.single().status)
+        assertTrue(store.lotteries.isEmpty())
+        val updateNotifications = store.notifications.filter {
+            it.type == NotificationType.LOTTERY_PROPOSAL_UPDATE
+        }
+        assertEquals(setOf(ownerId, otherOwnerId), updateNotifications.map { it.recipientId }.toSet())
     }
 
     @Test
