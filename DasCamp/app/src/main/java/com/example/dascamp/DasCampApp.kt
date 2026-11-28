@@ -97,6 +97,9 @@ import com.example.dascamp.screens.adminScreens.TypeLog
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.messaging.FirebaseMessaging
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
 
 /**
  * Root composable of the app: creates the repository and controllers, decides where a
@@ -173,6 +176,7 @@ fun DasCampApp() {
     // request handles lotteries that are already due; periodic work catches
     // registration periods that end later.
     LaunchedEffect(Unit) {
+        createAlertChannel(context)
         val workManager = WorkManager.getInstance(context.applicationContext)
         workManager.enqueueUniqueWork(
             LotteryDrawWorker.IMMEDIATE_WORK_NAME,
@@ -356,5 +360,14 @@ fun DasCampApp() {
         ) {
             LotteryWinCelebrationHost(notificationsController)
         }
+    }
+}
+
+fun createAlertChannel(context: Context) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val channel = NotificationChannel(
+            "dascamp_alerts", "DasCamp alerts", NotificationManager.IMPORTANCE_HIGH
+        )
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 }
