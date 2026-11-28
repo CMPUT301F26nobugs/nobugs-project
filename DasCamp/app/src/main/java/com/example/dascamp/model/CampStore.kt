@@ -6,19 +6,36 @@ import com.google.android.gms.tasks.Task
  * Data access used by controllers.
  *
  * The app uses [DasCampRepository] (Firestore). Unit tests use FakeCampStore (in memory).
- * @property uid the signed-in user's id
- * @property currentUser the signed-in user, or null if not signed up
  */
 interface CampStore {
+    /** ID of the signed-in user or device profile. */
     val uid: String
+
+    /** Campsites currently loaded by the data source. */
     val campsites: List<Campsite>
+
+    /** Lotteries currently loaded by the data source. */
     val lotteries: List<Lottery>
+
+    /** Pending and completed shared-lottery proposals currently loaded. */
     val lotteryProposals: List<LotteryProposal>
+
+    /** Reservations currently loaded by the data source. */
     val reservations: List<Reservation>
+
+    /** Notifications currently loaded by the data source. */
     val notifications: List<Notification>
+
+    /** User profiles currently loaded by the data source. */
     val users: List<User>
+
+    /** Messages currently loaded by the data source. */
     val messages: List<OwnerMessage>
+
+    /** Reviews currently loaded by the data source. */
     val reviews: List<CampsiteReview>
+
+    /** Signed-in user's profile, or null until it is available. */
     val currentUser: User?
 
     /** Saves a new campsite. */

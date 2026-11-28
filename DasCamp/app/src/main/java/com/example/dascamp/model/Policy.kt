@@ -4,6 +4,7 @@ package com.example.dascamp.model
  * Holds the app's policy text, to be displayed to users (e.g. on a policies screen).
  *
  * Implemented as a singleton `object`, so the text is accessed directly as [Policy.TEXT].
+ * Outstanding issue: replace the starter guidelines with the approved app policy.
  */
 object Policy {
     /**

@@ -56,6 +56,12 @@ data class CampsiteFormState(
     val availability: List<DateRange> = listOf(DateRange("", ""))
 ) {
     companion object {
+        /**
+         * Creates an editable form from a saved campsite.
+         *
+         * @param campsite campsite whose values should populate the form
+         * @return form state with the campsite's current values
+         */
         fun from(campsite: Campsite) = CampsiteFormState(
             name = campsite.name,
             location = campsite.location,
@@ -76,6 +82,12 @@ data class CampsiteFormState(
      * Turns the form into a campsite
      * Rating is passed in so an edit cannot wipe reviews entrants already gave
      * Rules are required because the entrant has to accept them before reserving
+     *
+     * @param id campsite ID to save
+     * @param ownerId ID of the campsite owner
+     * @param rating current campsite rating to preserve
+     * @param ratingCount current rating count to preserve
+     * @return the built campsite, or an error describing invalid form data
      */
     fun toCampsite(
         id: String,

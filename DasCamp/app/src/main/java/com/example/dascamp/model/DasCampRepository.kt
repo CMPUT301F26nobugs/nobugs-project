@@ -11,9 +11,11 @@ import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.firestore
 
 /**
- * All the screens calls this call instead of accessing firestore themselves
- * every list in the app (like campsites, lotteries) is stored as its own collection
- * the listener reacts to the change in firestore and rebuilds the on-screen list for UI to Update
+ * Firestore-backed data source shared by the app's controllers and screens.
+ *
+ * Snapshot listeners keep the exposed collections current and notify registered views.
+ * Outstanding issue: navigation selections are still stored here; move them to route
+ * arguments so repository state contains data rather than screen state.
  */
 class DasCampRepository(override val uid: String): ObservableModel, CampStore {
     // FIRESTORE COLLECTIONS
@@ -30,6 +32,7 @@ class DasCampRepository(override val uid: String): ObservableModel, CampStore {
     // LIVE LISTS (filled from Firestore, read-only from the outside)
     private val _campsites = mutableStateListOf<Campsite>()
     override val campsites: List<Campsite> get() = _campsites
+    /** True after the first campsite snapshot has arrived. */
     var campsitesLoaded by mutableStateOf(false)
         private set
 
@@ -58,12 +61,14 @@ class DasCampRepository(override val uid: String): ObservableModel, CampStore {
 
     // False until the first users snapshot arrives
     // Tells "still loading" apart from "loaded, and this device has no user yet"
+    /** True after the first user snapshot has arrived. */
     var usersLoaded by mutableStateOf(false)
         private set
 
-    // OPEN ITEMS (which campsites/lottery the user tapped)
-    // TODO: this is screen state, not data. Move it into the route arguments later.
+    // TODO: move these screen selections into navigation route arguments.
+    /** Campsite selected for the campsite detail screen. */
     var openCampsiteId: String = ""
+    /** Lottery selected for a lottery detail or booking screen. */
     var openLotteryId: String = ""
     /** Reservation context for opening an owner/entrant conversation. US 01.14.01 */
     var openReservationId: String = ""

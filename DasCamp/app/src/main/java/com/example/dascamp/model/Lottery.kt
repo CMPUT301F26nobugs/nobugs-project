@@ -82,6 +82,12 @@ data class LotteryFormState(
     val waitlistCapacity: String = ""
 ) {
     companion object {
+        /**
+         * Creates an editable form from a saved lottery.
+         *
+         * @param lottery lottery whose values should populate the form
+         * @return form state with the lottery's current values
+         */
         fun from(lottery: Lottery) = LotteryFormState(
             name = lottery.name,
             campsiteIds = lottery.campsiteIds,
@@ -100,6 +106,13 @@ data class LotteryFormState(
      * and the optional waitlist cap before a lottery is stored.
      * Booking has to start after registration ends: people are drawn first,
      * then the selected entrants reserve
+     *
+     * @param id ID to assign to the built lottery
+     * @param status initial lottery status
+     * @param entrants current waitlist entries
+     * @param validCampsiteIds campsite IDs that still exist
+     * @param organizerCampsiteIds optional campsite IDs owned by the organizer
+     * @return the built lottery, or an error describing invalid form data
      */
     fun toLottery(
         id: String,

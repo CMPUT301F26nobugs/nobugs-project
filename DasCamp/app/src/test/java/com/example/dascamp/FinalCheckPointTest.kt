@@ -554,7 +554,10 @@ class FinalCheckPointTest {
             listOf("proposal-update", "request"),
             controller.ownerInbox().map { it.id }
         )
-        assertEquals(listOf("owner-message"), controller.inbox().map { it.id })
+        assertEquals(
+            listOf("owner-message", "entrant-win"),
+            controller.inbox().map { it.id }
+        )
     }
 
     @Test
@@ -767,7 +770,8 @@ class FinalCheckPointTest {
         assertEquals(2, store.messages.size)
 
         val ownerStore = makeStore(ownerId)
-        store.messages.forEach(ownerStore::addMessage)
+        ownerStore.addMessage(store.messages[0].copy(sentAt = "10"))
+        ownerStore.addMessage(store.messages[1].copy(sentAt = "20"))
         val ownerConversation = MessageController(ownerStore).ownerConversations().single()
         assertEquals("Follow-up after leaving", ownerConversation.latestMessage.body)
     }
