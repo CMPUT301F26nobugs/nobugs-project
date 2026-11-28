@@ -1918,7 +1918,6 @@ private fun ProfileDetail(icon: androidx.compose.ui.graphics.vector.ImageVector,
  * @param onDismiss called when Cancel is pressed
  * @param onSave called with the new first, last, email, and phone
  */
-//edit profile
 @Composable
 fun EditProfile(
     initialFirst: String,

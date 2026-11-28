@@ -13,11 +13,11 @@ fun LotteryStatus.label(): String = when (this) {
 }
 
 /**
- * Where one entrant sits on one lottery
- * [entrantId] is for the device id. [joinedAt] is kept so the list can be shown in join order
- */
+* Where one entrant sits on one lottery: waiting, selected, not selected, declined, booked, or expired.
+*/
 enum class WaitlistStatus { WAITING, SELECTED, NOT_SELECTED, DECLINED, BOOKED, EXPIRED }
 
+/** The status as text for the screen, like "Selected". */
 fun WaitlistStatus.label(): String = when (this) {
     WaitlistStatus.WAITING -> "On the waiting list"
     WaitlistStatus.SELECTED -> "Selected"
