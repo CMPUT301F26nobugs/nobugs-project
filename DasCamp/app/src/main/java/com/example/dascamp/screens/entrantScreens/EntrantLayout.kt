@@ -545,6 +545,12 @@ fun EntrantCalendarGrid(
         }
     }
 }
+/**
+ * Adds a 0 in front of single digits, so 5 becomes "05". Used to build dates.
+ *
+ * @param number the day or month
+ * @return the number as two digits
+ */
 fun twoDigits(number: Int): String {
     if (number < 10) {
         return "0" + number

@@ -22,6 +22,7 @@ class NotificationView(private val repository: DasCampRepository) : ModelView {
         notifications = repository.notifications.toList()
     }
 
+    /** Stops watching the repository. Call when the screen closes. */
     fun remove() {
         repository.removeView(this)
     }
