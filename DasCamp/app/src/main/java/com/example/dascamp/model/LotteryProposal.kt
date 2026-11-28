@@ -23,6 +23,14 @@ enum class LotteryProposalAction {
     LOTTERY_ALREADY_EXISTS
 }
 
+/**
+ * One owner's answer to a shared lottery proposal (US 02.04.08).
+ *
+ * @property ownerId the owner being asked
+ * @property ownerName their name, shown on the screen
+ * @property campsiteIds their campsites in the lottery
+ * @property status pending, approved, or declined
+ */
 data class LotteryOwnerApproval(
     val ownerId: String = "",
     val ownerName: String = "",

@@ -14,6 +14,13 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
+
+/**
+ * What happened when an owner submitted a shared lottery proposal.
+ *
+ * @property task the Firestore save, or null if it was not sent
+ * @property error why it failed, or null if it was sent
+ */
 data class LotteryProposalSubmission(
     val task: Task<Void>? = null,
     val error: String? = null
@@ -122,9 +129,24 @@ class LotteryProposalController(private val store: CampStore) {
         )
     }
 
+    /**
+     * Another owner approves or declines a shared lottery (US 02.04.08).
+     *
+     * @param proposalId the proposal to answer
+     * @param ownerId the owner answering
+     * @param approve true to approve, false to decline
+     * @return the save, with the result of the answer
+     */
     fun respond(proposalId: String, ownerId: String, approve: Boolean) =
         store.respondToLotteryProposal(proposalId, ownerId, approve)
 
+    /**
+     * The owner who made a shared lottery proposal cancels it (US 02.04.08).
+     *
+     * @param proposalId the proposal to cancel
+     * @param creatorId the owner who made it
+     * @return the save, with the result of the cancel
+     */
     fun cancel(proposalId: String, creatorId: String) =
         store.cancelLotteryProposal(proposalId, creatorId)
 

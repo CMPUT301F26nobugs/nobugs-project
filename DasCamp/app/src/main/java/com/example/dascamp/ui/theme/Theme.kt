@@ -34,6 +34,13 @@ private val LightColorScheme = lightColorScheme(
     */
 )
 
+/**
+ * The app's colors and text styles. Every screen is wrapped in this.
+ *
+ * @param darkTheme true for dark mode
+ * @param dynamicColor true to use the phone's wallpaper colors (Android 12+)
+ * @param content the screen to show
+ */
 @Composable
 fun DasCampTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

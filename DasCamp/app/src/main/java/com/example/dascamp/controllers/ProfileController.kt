@@ -41,13 +41,11 @@ class ProfileController(private val store: CampStore) {
             user.copy(ownerApplication = OwnerApplicationStatus.PENDING)
         )
     }
-
-    // Lets the signed-in user act as an owner (admins included). Entrant stays on
-    fun becomeOwner() {
-        val user = store.currentUser ?: return
-        if (!user.owner) store.updateUser(user.copy(owner = true))
-    }
-
+    
+    /**
+     * Turns the signed-in user's notifications on or off (US 01.10.01).
+     * @param on true to get notifications, false to opt out
+     */
     fun setNotifications(on: Boolean) {
         val user = store.currentUser ?: return
         store.updateUser(user.copy(notificationsOn = on))
@@ -59,6 +57,10 @@ class ProfileController(private val store: CampStore) {
         store.updateUser(user.copy(darkMode = on))
     }
 
+    /**
+     * Deletes the signed-in user's profile (US 01.08.01).
+     * Cancels their active reservations and removes them from every waitlist first.
+     */
     fun deleteProfile() {
         val user = store.currentUser ?: return
         for (reservation in store.reservations.toList()){
@@ -82,6 +84,13 @@ class ProfileController(private val store: CampStore) {
         store.deleteUser(user)
     }
 
+    /**
+     * Saves the signed-in user's edited details (US 01.07.03). Extra spaces are removed.
+     * @param first first name
+     * @param last last name
+     * @param email email address
+     * @param phone phone number
+     */
     fun saveProfile(
         first: String,
         last: String,

@@ -510,25 +510,34 @@ fun NotificationLog(navController: NavController) {
             horizontalArrangement = Arrangement.Center
         ) { Text(text = "Notification Logs", style = MaterialTheme.typography.titleLarge) }
 
-        // User requests for campsites
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { navController.navigate(AdminRoutes.REQUEST_LOG) }
-        ) { Text("Campsite Requests") }
-
-        // Approved requests
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { navController.navigate(AdminRoutes.APPROVED_LOG) }
-        ) { Text("Approved Requests") }
-
-        // Other
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { navController.navigate(AdminRoutes.OTHER_LOG) }
-        ) { Text("Other") }
+        // Create a button for each notification type
+        NotificationType.entries.forEach { type ->
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { navController.navigate(AdminRoutes.log(type)) }
+            ) { Text(type.label()) }
+        }
     }
 }
+
+/**
+ * Log of notifications of a single [NotificationType].
+ *
+ * @param navController used for navigation
+ * @param type the notification type to show
+ */
+@Composable
+fun TypeLog(
+    navController: NavController,
+    type: NotificationType,
+    store: CampStore? = null
+) {
+    LogScreen(navController, type.label(), store) { it.type == type }
+}
+
+/** "LOTTERY_USE_REQUEST" -> "Lottery use request" */
+private fun NotificationType.label() =
+    name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
 
 /**
  * Lists users whose owner application is pending, with approve and deny actions.

@@ -6,6 +6,11 @@ import com.example.dascamp.model.NotificationType
 import com.example.dascamp.model.WaitlistStatus
 import java.util.UUID
 
+/**
+ * Which entrants in a lottery an owner's notification goes to (US 02.10.01).
+ *
+ * @property label the name shown on the screen
+ */
 enum class LotteryNotificationAudience(val label: String) {
     ALL_PARTICIPANTS("All Participants"),
     ALL_WAITLIST("Waiting Entrants"),
@@ -13,6 +18,12 @@ enum class LotteryNotificationAudience(val label: String) {
     NOT_SELECTED("Not Selected")
 }
 
+/**
+ * What happened when an owner sent a lottery notification.
+ *
+ * @property sentCount how many entrants got it
+ * @property error why it failed, or null if it was sent
+ */
 data class NotificationSendResult(
     val sentCount: Int = 0,
     val error: String? = null
@@ -143,8 +154,6 @@ class NotificationsController(private val store: CampStore) {
         allowedTypes: Set<NotificationType>
     ): List<Notification> {
         val user = store.currentUser
-        android.util.Log.d("InboxDebug", "user=${user?.id} notificationsOn=${user?.notificationsOn} total=${notifications.size}")
-
         if (user == null || !user.notificationsOn) return emptyList()
 
         return notifications

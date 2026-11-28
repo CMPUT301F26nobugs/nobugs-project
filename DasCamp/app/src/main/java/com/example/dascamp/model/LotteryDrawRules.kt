@@ -16,6 +16,18 @@ data class LotteryDrawResult(
 
 /** Shared draw and booking-close rules used by the owner action and scheduled worker. */
 object LotteryDrawRules {
+    /**
+     * Draws winners for a lottery, or closes it if booking has ended (US 02.05.01).
+     * Used by the owner's "draw now" button and by the background worker.
+     *
+     * @param lottery the lottery to draw
+     * @param today today's date, like "2027-05-01"
+     * @param now the current time in milliseconds
+     * @param requesterId who asked for the draw
+     * @param manual true if the owner pressed draw now, false for the automatic draw
+     * @param random the random picker, so tests can control it
+     * @return the updated lottery and its notifications, or an error
+     */
     fun draw(
         lottery: Lottery,
         today: String,
@@ -136,7 +148,7 @@ object LotteryDrawRules {
         }
         return if (changed) lottery.copy(entrants = entrants) else null
     }
-
+    /** Today's date as text**/
     fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
     private fun outcomeNotification(

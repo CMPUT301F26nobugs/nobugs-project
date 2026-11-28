@@ -92,6 +92,8 @@ import com.example.dascamp.views.NotificationView
 import java.util.concurrent.TimeUnit
 import android.Manifest
 import androidx.navigation.navArgument
+import com.example.dascamp.model.NotificationType
+import com.example.dascamp.screens.adminScreens.TypeLog
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.messaging.FirebaseMessaging
@@ -326,9 +328,11 @@ fun DasCampApp() {
                 AdminViewProfile(navController, type, repository, uid)     // show the screen
             }
             composable(AdminRoutes.NOTIFICATION_LOG) { NotificationLog(navController) }
-            composable(AdminRoutes.REQUEST_LOG) { RequestLog(navController, repository) }
-            composable(AdminRoutes.APPROVED_LOG) { ApprovedLog(navController, repository) }
-            composable(AdminRoutes.OTHER_LOG) { OtherLog(navController, repository) }
+            composable(AdminRoutes.NOTIFICATION_TYPE_LOG) { entry ->
+                val type = entry.arguments?.getString("type")
+                    ?.let { runCatching { NotificationType.valueOf(it) }.getOrNull() }
+                if (type != null) TypeLog(navController, type, repository)
+            }
             composable(AdminRoutes.CAMPSITE_LIST) { AdminCampsiteList(navController, repository) }
             composable(AdminRoutes.CAMPSITE) { entry ->
                 val campsiteId = entry.arguments?.getString("campsiteId") ?: ""
