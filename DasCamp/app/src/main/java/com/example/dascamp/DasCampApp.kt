@@ -363,6 +363,12 @@ fun DasCampApp() {
     }
 }
 
+/**
+ * Creates the "DasCamp alerts" notification channel so the phone can show push notifications.
+ * Only needed on Android 8 and newer.
+ *
+ * @param context used to reach the phone's notification manager
+ */
 fun createAlertChannel(context: Context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val channel = NotificationChannel(
