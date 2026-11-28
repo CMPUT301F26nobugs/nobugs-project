@@ -207,8 +207,9 @@ class DasCampUITest {
             }
         }
         composeTestRule.onNodeWithText("Notification Logs").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Campsite Requests").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Approved Requests").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Other").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Win").assertExists()
+        composeTestRule.onNodeWithText("Lose").assertExists()
+        composeTestRule.onNodeWithText("Cancellation").assertExists()
+        composeTestRule.onNodeWithText("Owner message").assertExists()
     }
 }
