@@ -154,7 +154,8 @@ object LotteryDrawRules {
             "You were not selected for: ${lottery.name}"
         },
         sentAt = System.currentTimeMillis().toString(),
-        type = if (selected) NotificationType.WIN else NotificationType.LOSE
+        type = if (selected) NotificationType.WIN else NotificationType.LOSE,
+        winCelebrationDismissed = !selected
     )
 
     private fun responseDeadline(lottery: Lottery, now: Long): Long {

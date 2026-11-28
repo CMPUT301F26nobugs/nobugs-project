@@ -41,6 +41,7 @@ interface CampStore {
     fun updateReservation(reservation: Reservation)
     fun deleteReservation(reservation: Reservation)
     fun addNotification(notification: Notification)
+    fun updateNotification(notification: Notification)
     fun deleteNotification(notification: Notification)
     fun userById(id: String): User?
     fun addUser(user: User)

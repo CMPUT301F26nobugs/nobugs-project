@@ -176,6 +176,7 @@ class FakeCampStore(override val uid: String) : CampStore {
         _notifications.removeAll { it.id == notification.id }
         _notifications.add(notification)
     }
+    override fun updateNotification(notification: Notification) = addNotification(notification)
     override fun deleteNotification(notification: Notification) {
         _notifications.removeAll { it.id == notification.id }
     }

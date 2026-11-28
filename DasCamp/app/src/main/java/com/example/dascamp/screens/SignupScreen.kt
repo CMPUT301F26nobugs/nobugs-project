@@ -94,7 +94,6 @@ fun SignUpScreen(
     val firstMissing = showErrors && firstName.isBlank()
     val lastMissing = showErrors && lastName.isBlank()
     val emailMissing = showErrors && email.isBlank()
-    val phoneNumberMissing = showErrors && phoneNumber.isBlank()
     val context = LocalContext.current
     val thisDevice = deviceId.ifBlank { repository?.uid.orEmpty() }
     val storedId = DeviceSession.rememberedUserId(context)
@@ -124,6 +123,15 @@ fun SignUpScreen(
             text = if (remembered == null) "Create your profile" else "Welcome back",
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = if (remembered == null) {
+                "Create a profile to join campsite lotteries and manage reservations."
+            } else {
+                "Continue with your saved profile or create a new one."
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -170,11 +178,11 @@ fun SignUpScreen(
             keyboardType = KeyboardType.Email
         )
         SignupField(
-            label = "Phone Number",
+            label = "Phone Number (optional)",
             value = phoneNumber,
             onValueChange = { phoneNumber = it },
-            showError = phoneNumberMissing,
-            errorText = "Enter your phone number",
+            showError = false,
+            errorText = "",
             keyboardType = KeyboardType.Phone
         )
 
