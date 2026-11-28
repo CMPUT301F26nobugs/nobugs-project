@@ -48,6 +48,8 @@ import androidx.navigation.compose.rememberNavController
 import com.example.dascamp.screens.BigButton
 import com.example.dascamp.screens.EmptyCard
 import com.example.dascamp.screens.EmptyValue
+import com.example.dascamp.screens.formatDateRangeForDisplay
+import com.example.dascamp.screens.formatTimestampForDisplay
 import com.example.dascamp.screens.LocalCurrentUser
 import com.example.dascamp.ui.theme.DasCampTheme
 import androidx.compose.ui.window.Dialog
@@ -673,11 +675,7 @@ private fun LogScreen(
         notes.forEach { note ->
 
             // Time sent
-            val time = note.sentAt.toLongOrNull()?.let {
-                // Format the time to display as "yyyy-MM-dd HH:mm"
-                java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
-                    .format(java.util.Date(it))
-            } ?: "Unknown Time" // display "Unknown Time" if it cannot be formatted.
+            val time = formatTimestampForDisplay(note.sentAt) ?: "Unknown Time"
 
             val sender = if (note.senderId.isBlank()) "System"
                 else store?.userById(note.senderId)?.displayName() ?: note.senderId
@@ -1086,7 +1084,7 @@ fun AdminViewCampsite(
         } else {
             campsite.availability.forEach { range ->
                 Text(
-                    "Open  ${range.start}  to  ${range.end}",
+                    "Open  ${formatDateRangeForDisplay(range.start, range.end)}",
                     style = MaterialTheme.typography.bodyMedium
                 )
             }

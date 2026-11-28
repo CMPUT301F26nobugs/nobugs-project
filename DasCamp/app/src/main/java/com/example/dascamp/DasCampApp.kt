@@ -6,6 +6,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -83,6 +84,7 @@ import com.example.dascamp.screens.ownerScreens.OwnerReservationDetails
 import com.example.dascamp.screens.ownerScreens.OwnerReservations
 import com.example.dascamp.screens.ownerScreens.OwnerRoutes
 import com.example.dascamp.screens.ownerScreens.OwnerSendNotification
+import com.example.dascamp.ui.theme.DasCampTheme
 import com.example.dascamp.views.ReservationView
 import com.example.dascamp.views.NotificationView
 import java.util.concurrent.TimeUnit
@@ -218,13 +220,16 @@ fun DasCampApp() {
         }
     }
 
-    // Provide the local user to the navhost
-    CompositionLocalProvider(LocalCurrentUser provides repository.currentUser) {
-        NavHost(
-            navController = navController,
-            startDestination = startDestination,
-            modifier = Modifier.fillMaxSize()
-        ) {
+    val darkTheme = repository.currentUser?.darkMode ?: isSystemInDarkTheme()
+
+    DasCampTheme(darkTheme = darkTheme) {
+        // Provide the local user to the navhost
+        CompositionLocalProvider(LocalCurrentUser provides repository.currentUser) {
+            NavHost(
+                navController = navController,
+                startDestination = startDestination,
+                modifier = Modifier.fillMaxSize()
+            ) {
             // First-time download landing page (i.e. devices not in FireBase)
             composable("signUpScreen") {
                 SignUpScreen(navController, repository, deviceId, onSignedIn = signIn)
@@ -337,6 +342,7 @@ fun DasCampApp() {
                 AdminViewMessage(navController, repository)
             }
             composable(AdminRoutes.OWNER_APPLICATIONS) { AdminOwnerApplications(navController, repository, adminController) }
+            }
         }
     }
 }

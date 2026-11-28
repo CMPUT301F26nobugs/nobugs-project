@@ -9,6 +9,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Edit
@@ -57,6 +59,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import com.example.dascamp.screens.formatDateRangeForDisplay
+import com.example.dascamp.screens.formatTimestampForDisplay
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -383,7 +387,7 @@ fun OwnerCampsite(
         //Availability
         Text("Availability", style = MaterialTheme.typography.titleMedium)
         for (range in campsite.availability){
-            Text(range.start + " to " + range.end)
+            Text(formatDateRangeForDisplay(range.start, range.end))
         }
 
         //Button Edit
@@ -671,7 +675,7 @@ fun OwnerBookedDates(navController: NavController, repository: DasCampRepository
             Text("No booked dates")
         }else{
             for (reservation in booked){
-                Text(reservation.startDate + " to " + reservation.endDate + " · " + reservation.entrantName)
+                Text("${formatDateRangeForDisplay(reservation.startDate, reservation.endDate)} · ${reservation.entrantName}")
             }
         }
     }
@@ -883,8 +887,7 @@ fun OwnerLotteryList(navController: NavController, repository: DasCampRepository
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            "Registration: ${lottery.registrationStart} – " +
-                                "${lottery.registrationEnd}",
+                            "Registration: ${formatDateRangeForDisplay(lottery.registrationStart, lottery.registrationEnd)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -936,8 +939,8 @@ fun OwnerLotteryDetails(navController: NavController, repository: DasCampReposit
             return@OwnerPage
         }
         Text(lottery.name, style = MaterialTheme.typography.titleLarge)
-        Text("Registration: ${lottery.registrationStart} to ${lottery.registrationEnd}")
-        Text("Booking: ${lottery.bookingStart} to ${lottery.bookingEnd}")
+        Text("Registration: ${formatDateRangeForDisplay(lottery.registrationStart, lottery.registrationEnd)}")
+        Text("Booking: ${formatDateRangeForDisplay(lottery.bookingStart, lottery.bookingEnd)}")
         Text("Winner count: ${lottery.winnerCount} · ${lottery.status.label()}")
         Text("Campsites in this period", style = MaterialTheme.typography.titleMedium)
         lottery.campsiteIds.forEach { siteId ->
@@ -1220,7 +1223,7 @@ fun OwnerReservations(navController: NavController, repository: DasCampRepositor
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        "Dates: ${reservation.startDate} to ${reservation.endDate}",
+                        "Dates: ${formatDateRangeForDisplay(reservation.startDate, reservation.endDate)}",
                         textAlign = TextAlign.Center
                     )
                 }
@@ -1261,7 +1264,7 @@ fun OwnerReservationDetails(navController: NavController, repository: DasCampRep
         Text("Reservation", style = MaterialTheme.typography.titleLarge)
         Text("Campsite: " + reservation.campsiteName)
         Text("Entrant: " + reservation.entrantName)
-        Text("Dates: " + reservation.startDate + " to " + reservation.endDate)
+        Text("Dates: " + formatDateRangeForDisplay(reservation.startDate, reservation.endDate))
         Text("Guests: " + reservation.guestCount)
         Text("Status: " + reservation.status)
         if(reservation.cancelReason != null){
@@ -1393,7 +1396,7 @@ fun OwnerNotifications(
                                     notification.message,
                                     style = MaterialTheme.typography.bodyLarge
                                 )
-                                formatNotificationTime(notification.sentAt)?.let { sentTime ->
+                                formatTimestampForDisplay(notification.sentAt)?.let { sentTime ->
                                     Text(
                                         sentTime,
                                         style = MaterialTheme.typography.labelSmall,
@@ -1444,7 +1447,7 @@ fun OwnerNotifications(
                                         group.joinToString { it.recipientName },
                                     style = MaterialTheme.typography.bodyMedium
                                 )
-                                formatNotificationTime(first.sentAt)?.let { sentTime ->
+                                formatTimestampForDisplay(first.sentAt)?.let { sentTime ->
                                     Text(
                                         sentTime,
                                         style = MaterialTheme.typography.labelSmall,
@@ -1458,15 +1461,6 @@ fun OwnerNotifications(
             }
         }
     }
-}
-
-/** Formats an epoch-millisecond notification time for display in the user's locale. */
-private fun formatNotificationTime(sentAt: String): String? {
-    val timestamp = sentAt.toLongOrNull() ?: return null
-    return java.text.DateFormat.getDateTimeInstance(
-        java.text.DateFormat.MEDIUM,
-        java.text.DateFormat.SHORT
-    ).format(java.util.Date(timestamp))
 }
 
 /** Owner view of shared-lottery proposals created by or sent to this owner. */
@@ -1963,6 +1957,7 @@ fun OwnerProfile(
     var loaded by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     val profile = view.profile
+    val darkModeOn = profile?.darkMode ?: isSystemInDarkTheme()
     var imageMessage by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -2096,6 +2091,28 @@ fun OwnerProfile(
                         notificationsOn = it
                         profileController?.setNotifications(it)
                     }
+                )
+            }
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Default.DarkMode,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(Modifier.width(12.dp))
+                Text("Dark mode", modifier = Modifier.weight(1f))
+                Switch(
+                    checked = darkModeOn,
+                    onCheckedChange = { profileController?.setDarkMode(it) }
                 )
             }
         }
