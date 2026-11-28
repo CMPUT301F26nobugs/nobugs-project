@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.dascamp.model.NotificationType
 import com.example.dascamp.model.Role
 import com.example.dascamp.screens.AppScaffold
 import com.example.dascamp.screens.RoleMenu
@@ -80,6 +81,15 @@ object AdminRoutes {
      * @param id the message id; defaults to `"default_id"`
      */
     fun message(id: String ="default_id") = "adminViewMessage/$id"
+
+    const val NOTIFICATION_TYPE_LOG = "adminNotificationLog/{type}" // route pattern, registered in NavHost
+
+    /**
+     * Builds the route for the log of a single notification type.
+     *
+     * @param type the notification type to show
+     */
+    fun log(type: NotificationType) = "adminNotificationLog/${type.name}"
 }
 
 /** Navigate to a tab root, removing any detail screens above the dashboard. */
