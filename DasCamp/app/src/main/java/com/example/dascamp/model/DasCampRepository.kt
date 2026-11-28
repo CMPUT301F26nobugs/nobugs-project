@@ -255,6 +255,7 @@ class DasCampRepository(override val uid: String): ObservableModel, CampStore {
 
     // NOTIFICATIONS
     override fun addNotification(notification: Notification) = save(notificationsRef, notification.id, notification)
+    override fun updateNotification(notification: Notification) = save(notificationsRef, notification.id, notification)
     override fun deleteNotification(notification: Notification) = remove(notificationsRef, notification.id)
 
     // USERS

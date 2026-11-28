@@ -41,6 +41,8 @@ data class Notification(
     val sentAt: String = "",
     val senderId: String = "",
     val recipientId: String = "",
-    val type: NotificationType = NotificationType.OWNER_MESSAGE
+    val type: NotificationType = NotificationType.OWNER_MESSAGE,
+    /** Whether the separate win celebration has been dismissed. */
+    val winCelebrationDismissed: Boolean = true
 )
 

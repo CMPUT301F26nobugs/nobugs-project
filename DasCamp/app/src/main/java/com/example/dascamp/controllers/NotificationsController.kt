@@ -115,6 +115,30 @@ class NotificationsController(private val store: CampStore) {
             )
         )
 
+    /** Oldest-first win celebrations that this signed-in user has not dismissed. */
+    fun pendingWinCelebrations(): List<Notification> {
+        val user = store.currentUser ?: return emptyList()
+        if (!user.notificationsOn) return emptyList()
+
+        return store.notifications
+            .filter {
+                it.recipientId == user.id &&
+                    it.type == NotificationType.WIN &&
+                    !it.winCelebrationDismissed
+            }
+            .sortedBy { it.sentAt.toLongOrNull() ?: 0L }
+    }
+
+    /** Records that the separate celebration popup was dismissed; keeps the inbox item. */
+    fun acknowledgeWinCelebration(notification: Notification) {
+        if (notification.recipientId == store.uid &&
+            notification.type == NotificationType.WIN &&
+            !notification.winCelebrationDismissed
+        ) {
+            store.updateNotification(notification.copy(winCelebrationDismissed = true))
+        }
+    }
+
     /** Owner notifications addressed to the signed-in user, newest first. */
     fun ownerInbox(notifications: List<Notification> = store.notifications): List<Notification> =
         roleInbox(
@@ -166,7 +190,8 @@ class NotificationsController(private val store: CampStore) {
                     "You were not selected for: $lotteryName"
                 },
                 sentAt = sentAt,
-                type = type
+                type = type,
+                winCelebrationDismissed = !selected
             )
         }
     }

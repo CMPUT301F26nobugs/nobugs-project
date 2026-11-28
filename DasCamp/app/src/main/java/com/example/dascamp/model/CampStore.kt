@@ -59,6 +59,8 @@ interface CampStore {
     fun deleteReservation(reservation: Reservation)
     /** Saves a new notification. */
     fun addNotification(notification: Notification)
+    /** Updates a notification. */
+    fun updateNotification(notification: Notification)
     /** Deletes a notification. */
     fun deleteNotification(notification: Notification)
     /** Finds a user by id, or null if there is none. */

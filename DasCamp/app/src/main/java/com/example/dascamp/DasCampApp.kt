@@ -25,6 +25,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.dascamp.controllers.AdminController
 import com.example.dascamp.controllers.CampsiteController
@@ -37,6 +38,7 @@ import com.example.dascamp.controllers.ScheduleController
 import com.example.dascamp.model.DasCampRepository
 import com.example.dascamp.model.DeviceSession
 import com.example.dascamp.screens.LocalCurrentUser
+import com.example.dascamp.screens.LotteryWinCelebrationHost
 import com.example.dascamp.screens.SignUpScreen
 import com.example.dascamp.screens.adminScreens.AdminCampsiteList
 import com.example.dascamp.screens.adminScreens.AdminDashboard
@@ -127,6 +129,7 @@ import com.google.firebase.messaging.FirebaseMessaging
 fun DasCampApp() {
     // Page Navigation
     val navController = rememberNavController()
+    val currentBackStackEntry by navController.currentBackStackEntryAsState()
     val startDestination = "signUpScreen"
     val context = LocalContext.current
 
@@ -347,6 +350,11 @@ fun DasCampApp() {
             }
             composable(AdminRoutes.OWNER_APPLICATIONS) { AdminOwnerApplications(navController, repository, adminController) }
             }
+        }
+        if (signedIn &&
+            currentBackStackEntry?.destination?.route != "signUpScreen"
+        ) {
+            LotteryWinCelebrationHost(notificationsController)
         }
     }
 }
