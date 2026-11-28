@@ -24,11 +24,30 @@ object CampImages {
     private const val MAX_BYTES = 400 * 1024
     private val cache = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
 
+    /**
+     * The Firestore document id for a user's profile picture.
+     *
+     * @param userId the user
+     * @return an id like "profiles_abc123"
+     */
     fun profilePath(userId: String) = "profiles_$userId"
 
+    /**
+     * The Firestore document id for a campsite photo.
+     *
+     * @param campsiteId the campsite
+     * @return an id like "campsites_abc123"
+     */
     fun campsitePath(campsiteId: String) = "campsites_$campsiteId"
 
-    /** @return a marker stored on the user or campsite, or null if the picture could not be saved */
+    /**
+     * Shrinks a picked photo and saves it in Firestore.
+     *
+     * @param context used to open the picked photo
+     * @param source the photo the user picked
+     * @param documentId where to save it, from [profilePath] or [campsitePath]
+     * @return a marker stored on the user or campsite, or null if the picture could not be saved
+     */
     fun upload(context: Context, source: Uri, documentId: String): String? {
         val bytes = shrink(context, source) ?: return null
         return try {
@@ -44,6 +63,11 @@ object CampImages {
         }
     }
 
+    /**
+     * Deletes a saved picture from Firestore.
+     *
+     * @param documentId the picture to delete, from [profilePath] or [campsitePath]
+     */
     fun delete(documentId: String) {
         cache.keys.removeAll { it.substringAfter("firestore:").substringBefore("?") == documentId }
         try {
