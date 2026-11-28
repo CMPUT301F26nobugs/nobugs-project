@@ -49,6 +49,11 @@ object AdminRoutes {
     const val CAMPSITE = "adminViewCampsite/{campsiteId}"
     const val IMAGE_GALLERY = "adminImageGallery"
     const val MESSAGE_LIST = "adminMessageList?ownerId={ownerId}"
+    /**
+     * Builds the route for the message log. With an owner id, it only shows that owner's messages.
+     *
+     * @param ownerId the owner to filter by, or "" for all messages
+     */
     fun messageList(ownerId: String = ""): String{
         return "adminMessageList?ownerId=$ownerId"  //for view message with entrans -> only display messages from the one owner
     }

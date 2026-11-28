@@ -201,12 +201,4 @@ fun OwnerPage(
     }
 }
 
-@Composable
-fun BlockBox(height: Int) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(height.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
-    )
-}
+

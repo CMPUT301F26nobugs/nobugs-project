@@ -698,7 +698,14 @@ private fun CampsiteForm(
     }
 }
 
-// Booked dates for one campsite. controller picks the active reservation
+/**
+ * Owner page showing a calendar of booked and open dates for one campsite (US 02.06.01).
+ *
+ * @param navController used for the back button
+ * @param repository where the campsite and reservations come from
+ * @param scheduleController finds the booked reservations
+ * @param reservationView keeps the list up to date
+ */
 @Composable
 fun OwnerBookedDates(navController: NavController, repository: DasCampRepository? = null, scheduleController: ScheduleController? = null, reservationView: ReservationView? = null) {
     val campsite = repository?.campsites?.find { it.id == repository.openCampsiteId }

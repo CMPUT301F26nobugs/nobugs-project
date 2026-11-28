@@ -17,6 +17,10 @@ import com.google.firebase.firestore.SetOptions
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
+/**
+ * Receives push notifications from Firebase and shows them on the phone.
+ * Also saves the phone's push token on the signed-in user.
+ */
 class MyFirebaseMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         super.onNewToken(token)
