@@ -14,22 +14,31 @@ import java.util.Locale
 import java.util.UUID
 
 /**
- * SCHEDULE CONTROLLER
+ * SCHEDULE CONTROLLER (Availability Schedule feature)
  *
  * Responsibilities:
  * - Find dates that are already booked
  * - Check if dates are still available
- * - Check if date is inside owner's availability
+ * - Check if a date is inside the owner's availability
+ * - Reserve dates for a lottery winner, first come first served
  *
  * Collaborators:
- * - DasCampstore, Campsite, Reservation, DateRange
+ * - CampStore, Campsite, Reservation, Lottery, DateRange
  *
- * Stories: US 02.06.01, US 01.04.01
+ * All dates are Strings in "yyyy-MM-dd", so they can be compared with < and >.
+ *
+ * Stories: US 02.06.01, 01.01.05, 01.04.01, 02.11.01, 02.04.04
  */
 class ScheduleController (private val store: CampStore){
     private fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
-    //active reservations for campsite
+    /**
+     * Finds the active reservations for one campsite.
+     *
+     * @param campsiteId the campsite to look at
+     * @param reservations all reservations to search
+     * @return only the ACTIVE reservations at that campsite
+     */
     fun bookedReservations(campsiteId: String, reservations: List<Reservation>): List<Reservation>{
         val booked = mutableListOf<Reservation>()
         for (reservation in reservations){
@@ -40,7 +49,14 @@ class ScheduleController (private val store: CampStore){
         return booked
     }
 
-    // Checks if date is available within owners availability
+    /**
+     * Checks if a date is inside the owner's open dates.
+     *
+     * @param campsite the campsite to check
+     * @param date the date, like "2027-05-01"
+     * @return true if the owner opened this date
+     */
+
     fun isInAvailability(campsite: Campsite, date: String): Boolean{
         for (range in campsite.availability){
             if(date >= range.start && date <= range.end){
@@ -50,7 +66,13 @@ class ScheduleController (private val store: CampStore){
         return false
     }
 
-    // checks if an active reservation has this date
+    /**
+     * Checks if someone already has an active reservation on this date.
+     *
+     * @param campsiteId the campsite to check
+     * @param date the date, like "2027-05-01"
+     * @return true if the date is taken
+     */
     fun isDateBooked(campsiteId: String, date: String): Boolean{
         val booked = bookedReservations(campsiteId, store.reservations)
         for (reservation in booked){
@@ -61,7 +83,13 @@ class ScheduleController (private val store: CampStore){
         return false
     }
 
-    // checks if entrant can pick this date
+    /**
+     * Checks if an entrant can pick this date: open by the owner and not booked.
+     *
+     * @param campsite the campsite to check
+     * @param date the date, like "2027-05-01"
+     * @return true if the date is free
+     */
     fun isDateAvailable(campsite: Campsite, date: String): Boolean{
         if (!isInAvailability(campsite, date)){
             return false
@@ -72,7 +100,14 @@ class ScheduleController (private val store: CampStore){
         return true
     }
 
-    //Checks if whole range can be booked
+    /**
+     * Checks if a whole stay can be booked: inside one open range and not overlapping a booking.
+     *
+     * @param campsite the campsite to check
+     * @param startDate first night
+     * @param endDate last night
+     * @return true if every day in the range is free
+     */
     fun isRangeAvailable(campsite: Campsite, startDate: String, endDate: String): Boolean{
         var fits = false
         for (range in campsite.availability){
@@ -93,6 +128,20 @@ class ScheduleController (private val store: CampStore){
         return true
     }
 
+    /**
+     * Books a stay for a lottery winner, first come first served (US 01.04.01, 02.11.01).
+     * Saves the reservation, sends a confirmation, and marks the entrant BOOKED.
+     *
+     * @param campsite the campsite to book
+     * @param lottery the lottery the entrant won
+     * @param entrantId who is booking
+     * @param entrantName name shown on the reservation
+     * @param startDate first night
+     * @param endDate last night
+     * @param guestCount number of guests
+     * @param rulesAccepted true if the entrant ticked the rules box
+     * @return null if booked, or an error message to show
+     */
     fun reserveDates(
         campsite: Campsite,
         lottery: Lottery?,
@@ -146,7 +195,7 @@ class ScheduleController (private val store: CampStore){
 
         //guest in occupancy allowed
         if(guestCount < 1 || guestCount >  campsite.maxOccupancy){
-            return "Guest must be between 1 " + campsite.maxOccupancy.toString()
+            return "Guest must be between 1 and " + campsite.maxOccupancy.toString()
         }
 
         // are dates still free (first come first served)
@@ -176,7 +225,6 @@ class ScheduleController (private val store: CampStore){
                 recipientId = entrantId,
                 message = "Reservation confirmed: ${campsite.name}, $startDate to $endDate",
                 sentAt = System.currentTimeMillis().toString()
-                // type = ...  use an existing NotificationType, or add CONFIRMATION to the enum
             )
         )
 

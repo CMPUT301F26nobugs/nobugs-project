@@ -6,11 +6,14 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -25,15 +28,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,9 +59,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -53,6 +71,9 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.dascamp.ui.theme.DasCampTheme
+import com.example.dascamp.screens.formatDateForDisplay
+import com.example.dascamp.screens.formatDateRangeForDisplay
+import com.example.dascamp.screens.formatDateTimeForDisplay
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.ChevronRight
@@ -80,10 +101,11 @@ import com.example.dascamp.controllers.NotificationsController
 import com.example.dascamp.controllers.LotteryController
 import com.example.dascamp.controllers.MessageController
 import com.example.dascamp.controllers.ReviewController
-import com.example.dascamp.controllers.copyPickedImage
+import com.example.dascamp.controllers.CampImages
 import com.example.dascamp.model.DasCampRepository
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.ContentScale
 import com.example.dascamp.controllers.CampsiteController
 import com.example.dascamp.controllers.ReservationController
 import com.example.dascamp.controllers.ReservationCsv
@@ -97,6 +119,9 @@ import com.example.dascamp.screens.StoredImage
 import com.example.dascamp.screens.DatePickerField
 import com.example.dascamp.views.MessageView
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.example.dascamp.screens.BigButton
 import com.example.dascamp.screens.CampsiteMap
 import com.example.dascamp.views.ProfileView
@@ -109,17 +134,22 @@ import com.example.dascamp.model.label
 import com.example.dascamp.screens.LocalCurrentUser
 import com.example.dascamp.views.ReservationView
 import com.example.dascamp.views.NotificationView
+import com.example.dascamp.screens.QrCameraPreview
+import com.example.dascamp.controllers.QrCodeController
 
 /**
  * Entrant home screen, with shortcuts to the campsite list, reservations,
  * notifications, messages, and the QR scanner.
  *
- * The greeting is hardcoded to "User" for now.
+ * The greeting uses the signed-in user's first name.
  *
  * @param navController used to navigate to the selected section
  */
 @Composable
 fun EntrantDashboard(navController: NavController) {
+    val firstName = LocalCurrentUser.current?.firstName
+        ?.takeIf { it.isNotBlank() } ?: "User"
+
     EntrantPage(
         navController = navController,
         showBack = false,
@@ -132,32 +162,36 @@ fun EntrantDashboard(navController: NavController) {
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(text = "Welcome Back,", style = MaterialTheme.typography.titleLarge)
-            Text(text = "User", style = MaterialTheme.typography.titleLarge)
+            Text(text = "Welcome Back, $firstName", style = MaterialTheme.typography.titleLarge)
         }
 
         // Campsite button & reservations button container
         Row(
-            modifier = Modifier
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Campsite list button
             BigButton(
                 onClickAction = { navController.navigate(EntrantRoutes.CAMPSITE_LIST) },
                 icon = Icons.Default.LocationOn,
                 iconDesc = "campsites",
-                label = "View\nCampsites"
+                label = "View\nCampsites",
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = 150.dp)
+                    .aspectRatio(1f)
             )
-
-            Spacer(modifier = Modifier.padding(8.dp))
 
             // Reservation list button
             BigButton(
                 onClickAction = { navController.navigate(EntrantRoutes.RESERVATION_LIST) },
                 icon = Icons.Default.DateRange,
                 iconDesc = "reservations",
-                label = "View\nReservations"
+                label = "View\nReservations",
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = 150.dp)
+                    .aspectRatio(1f)
             )
         }
 
@@ -172,19 +206,31 @@ fun EntrantDashboard(navController: NavController) {
             Button(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { navController.navigate(EntrantRoutes.NOTIFICATION_LIST) }
-            ) { Text("Notifications") }
+            ) {
+                Icon(Icons.Default.Campaign, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Notifications")
+            }
 
             // Message list button
             Button(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { navController.navigate(EntrantRoutes.MESSAGE_LIST) }
-            ) { Text("Messages") }
+            ) {
+                Icon(Icons.Default.ChatBubbleOutline, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Messages")
+            }
 
             // Scan QR code button
             Button(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { navController.navigate(EntrantRoutes.QR) }
-            ) { Text("Scan QR") }
+            ) {
+                Icon(Icons.Default.QrCodeScanner, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Scan QR")
+            }
         }
     }
 }
@@ -360,9 +406,10 @@ fun EntrantCampsiteListPreview() {
  * Detail screen for the campsite whose id is stored in
  * [DasCampRepository.openCampsiteId].
  *
- * Shows a short summary, the map, then the written details, calendar, and the
- * next step. Joining a waiting list does not reserve the campsite. Booking
- * opens only after the entrant is selected. "Book reservation" calls
+ * Shows campsite details, availability, and the lottery or booking options.
+ * A fixed bottom action scrolls to those options. Joining a waiting list does
+ * not reserve the campsite. Booking opens only after the entrant is selected.
+ * "Book reservation" calls
  * [ScheduleController.reserveDates]. If the campsite can't be found, a
  * "Campsite not found" message is shown instead.
  *
@@ -461,15 +508,34 @@ fun EntrantCampsiteScreen(navController: NavController, repository: DasCampRepos
             reservation.entrantId == entrantId &&
             reservation.status != ReservationStatus.CANCELLED
     }
+    var availabilityRangesExpanded by rememberSaveable(campsite.id) {
+        mutableStateOf(false)
+    }
+    val bookingBringIntoViewRequester = remember(campsite.id) {
+        BringIntoViewRequester()
+    }
+    val scope = rememberCoroutineScope()
 
     EntrantPage(
         navController = navController,
         showBack = true,
+        bottomBar = {
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    scope.launch {
+                        bookingBringIntoViewRequester.bringIntoView()
+                    }
+                }
+            ) {
+                Text("View lottery and booking")
+            }
+        }
     ) {
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(180.dp),
+                .heightIn(max = 400.dp),
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -478,9 +544,14 @@ fun EntrantCampsiteScreen(navController: NavController, repository: DasCampRepos
             StoredImage(
                 path = campsite.imageUri,
                 contentDescription = campsite.name,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp),
+                contentScale = ContentScale.Fit
             ) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                // No photo: grey box with an icon
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(180.dp),
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(
                         imageVector = Icons.Default.Image,
                         contentDescription = "No campsite photo",
@@ -566,7 +637,7 @@ fun EntrantCampsiteScreen(navController: NavController, repository: DasCampRepos
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
-                        text = readableCoordinates(campsite.latitude, campsite.longitude),
+                        text = "Coordinates: " + readableCoordinates(campsite.latitude, campsite.longitude),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -578,62 +649,58 @@ fun EntrantCampsiteScreen(navController: NavController, repository: DasCampRepos
         CampsiteSection("Rules and policies", campsite.rules)
         CampsiteSection("Cancellation", campsite.cancellationPolicy)
 
-        Text("Reviews", style = MaterialTheme.typography.titleMedium)
-        if (campsiteReviews.isEmpty()) {
-            Text(
-                "No reviews yet",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        Text("Availability", style = MaterialTheme.typography.titleMedium)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    availabilityRangesExpanded = !availabilityRangesExpanded
+                }
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("Date ranges", style = MaterialTheme.typography.titleSmall)
+            Icon(
+                imageVector = Icons.Default.ArrowDropDown,
+                modifier = Modifier.rotate(
+                    if (availabilityRangesExpanded) 0f else 90f
+                ),
+                contentDescription = if (availabilityRangesExpanded) {
+                    "Hide date ranges"
+                } else {
+                    "Show date ranges"
+                }
             )
-        } else {
-            campsiteReviews.forEach { review ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+        }
+        if (availabilityRangesExpanded) {
+            Column(
+                modifier = Modifier.padding(start = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (campsite.availability.isEmpty()) {
+                    Text(
+                        "The owner has not posted open dates.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
+                } else {
+                    campsite.availability.forEach { range ->
                         Text(
-                            review.entrantName.ifBlank { "Entrant" },
-                            style = MaterialTheme.typography.titleSmall
+                            "Open  ${formatDateRangeForDisplay(range.start, range.end)}",
+                            style = MaterialTheme.typography.bodyMedium
                         )
-                        Text(
-                            if (review.ratingRemoved) "Rating removed" else "${review.rating} / 5",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        if (review.body.isNotBlank()) {
-                            Text(review.body, style = MaterialTheme.typography.bodyMedium)
-                        }
                     }
                 }
-            }
-        }
-
-        Text("Availability", style = MaterialTheme.typography.titleMedium)
-        if (campsite.availability.isEmpty()) {
-            Text(
-                "The owner has not posted open dates.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        } else {
-            campsite.availability.forEach { range ->
-                Text(
-                    "Open  ${range.start}  to  ${range.end}",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-        }
-        if (booked.isEmpty()) {
-            Text("No dates booked", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-            booked.forEach { reservation ->
-                Text(
-                    "Booked  ${reservation.startDate}  to  ${reservation.endDate}",
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                if (booked.isEmpty()) {
+                    Text("No dates booked", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    booked.forEach { reservation ->
+                        Text(
+                            "Booked  ${formatDateRangeForDisplay(reservation.startDate, reservation.endDate)}",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
             }
         }
         EntrantCalendarGrid(campsite, scheduleController)
@@ -648,7 +715,9 @@ fun EntrantCampsiteScreen(navController: NavController, repository: DasCampRepos
 
         var lotteryMessage by remember(lottery?.id, winningLottery?.id) { mutableStateOf("") }
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .bringIntoViewRequester(bookingBringIntoViewRequester),
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer
@@ -683,13 +752,13 @@ fun EntrantCampsiteScreen(navController: NavController, repository: DasCampRepos
                             }
                         }
                     Text(
-                        "You were selected. Choose dates from ${winningLottery.bookingStart} to ${winningLottery.bookingEnd}, accept the rules, then book. A saved reservation lets you post a review and message the owner.",
+                        "You were selected. Choose dates from ${formatDateRangeForDisplay(winningLottery.bookingStart, winningLottery.bookingEnd)}, accept the rules, then book. A saved reservation lets you post a review and message the owner.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     winningLottery.entrants.firstOrNull { it.entrantId == entrantId }
                         ?.responseDeadlineAt?.let { deadline ->
                             Text(
-                                "Respond by ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(deadline))}",
+                                "Respond by ${formatDateTimeForDisplay(deadline)}",
                                 style = MaterialTheme.typography.labelLarge
                             )
                         }
@@ -739,7 +808,7 @@ fun EntrantCampsiteScreen(navController: NavController, repository: DasCampRepos
                                         it.startDate == startDate && it.endDate == endDate &&
                                         it.status == ReservationStatus.ACTIVE
                                 }?.let { it to System.currentTimeMillis() }
-                                "Reserved $startDate to $endDate"
+                                "Reserved ${formatDateRangeForDisplay(startDate, endDate)}"
                             } else error
                         }
                     ) { Text("Book reservation") }
@@ -758,13 +827,13 @@ fun EntrantCampsiteScreen(navController: NavController, repository: DasCampRepos
                     if (currentEntry == null) {
                         Text("Join the waiting list", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Joining does not reserve the campsite. Registration closes ${activeLottery.registrationEnd}. Winners are drawn after that, and you get a notification if you are selected. Booking then opens from ${activeLottery.bookingStart} to ${activeLottery.bookingEnd}. Reviews and messages unlock only after you reserve.",
+                            "Joining does not reserve the campsite. Registration closes ${formatDateForDisplay(activeLottery.registrationEnd)}. Winners are drawn after that, and you get a notification if you are selected. Booking then opens from ${formatDateRangeForDisplay(activeLottery.bookingStart, activeLottery.bookingEnd)}. Reviews and messages unlock only after you reserve.",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     } else if (currentEntry.status == WaitlistStatus.WAITING) {
                         Text("You're on the waiting list", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "You cannot reserve yet. Registration closes ${activeLottery.registrationEnd}, then winners are drawn. Check Notifications. If you are selected, come back here to book dates between ${activeLottery.bookingStart} and ${activeLottery.bookingEnd}.",
+                            "You cannot reserve yet. Registration closes ${formatDateForDisplay(activeLottery.registrationEnd)}, then winners are drawn. Check Notifications. If you are selected, come back here to book dates between ${formatDateRangeForDisplay(activeLottery.bookingStart, activeLottery.bookingEnd)}.",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     } else {
@@ -787,7 +856,7 @@ fun EntrantCampsiteScreen(navController: NavController, repository: DasCampRepos
                             onClick = {
                                 lotteryMessage = if (currentEntry == null) {
                                     lotteryController?.joinWaitlist(activeLottery, entrantName)
-                                        ?: "You're on the waiting list. Watch Notifications after ${activeLottery.registrationEnd}."
+                                        ?: "You're on the waiting list. Watch Notifications after ${formatDateForDisplay(activeLottery.registrationEnd)}."
                                 } else {
                                     lotteryController?.leaveWaitlist(activeLottery)
                                         ?: "You left the waiting list"
@@ -800,7 +869,7 @@ fun EntrantCampsiteScreen(navController: NavController, repository: DasCampRepos
                 } else if (waitingLottery != null) {
                     Text("You're still waiting", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Selected entrants are choosing dates. You may be drawn if a spot opens before ${waitingLottery.bookingEnd}. You cannot reserve until you are selected.",
+                        "Selected entrants are choosing dates. You may be drawn if a spot opens before ${formatDateForDisplay(waitingLottery.bookingEnd)}. You cannot reserve until you are selected.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                 } else {
@@ -817,6 +886,40 @@ fun EntrantCampsiteScreen(navController: NavController, repository: DasCampRepos
             }
         }
 
+        Text("Reviews", style = MaterialTheme.typography.titleMedium)
+        if (campsiteReviews.isEmpty()) {
+            Text(
+                "No reviews yet",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            campsiteReviews.forEach { review ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            review.entrantName.ifBlank { "Entrant" },
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            if (review.ratingRemoved) "Rating removed" else "${review.rating} / 5",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        if (review.body.isNotBlank()) {
+                            Text(review.body, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+        }
+
         confirmed?.let { (r, _) ->
             val off = LocalCurrentUser.current?.notificationsOn == false
             AlertDialog(
@@ -824,7 +927,7 @@ fun EntrantCampsiteScreen(navController: NavController, repository: DasCampRepos
                 title = { Text("Reservation confirmed") },
                 text = {
                     Text(
-                        "${r.campsiteName}, ${r.startDate} to ${r.endDate}. " +
+                        "${r.campsiteName}, ${formatDateRangeForDisplay(r.startDate, r.endDate)}. " +
                             if (off) "Download your confirmation below."
                             else "A confirmation was sent to your notifications."
                     )
@@ -839,15 +942,31 @@ fun EntrantCampsiteScreen(navController: NavController, repository: DasCampRepos
         if (myReservation != null) {
             Text("Your stay", style = MaterialTheme.typography.titleMedium)
             Text(
-                "Reserved ${myReservation.startDate} to ${myReservation.endDate}. You can rate the campsite and message the owner.",
+                "Reserved ${formatDateRangeForDisplay(myReservation.startDate, myReservation.endDate)}. You can rate the campsite and message the owner.",
                 style = MaterialTheme.typography.bodyMedium
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 (1..5).forEach { star ->
-                    if (star == reviewStars) {
-                        Button(onClick = { reviewStars = star }) { Text("$star") }
-                    } else {
-                        OutlinedButton(onClick = { reviewStars = star }) { Text("$star") }
+                    IconButton(
+                        modifier = Modifier.weight(1f),
+                        onClick = { reviewStars = star }
+                    ) {
+                        Icon(
+                            imageVector = if (star <= reviewStars) {
+                                Icons.Default.Star
+                            } else {
+                                Icons.Default.StarBorder
+                            },
+                            contentDescription = "Rate $star stars",
+                            tint = if (star <= reviewStars) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(32.dp)
+                        )
                     }
                 }
             }
@@ -889,7 +1008,7 @@ fun EntrantCampsiteScreen(navController: NavController, repository: DasCampRepos
 
 /** One number in the campsite summary row. */
 @Composable
-private fun RowScope.CampsiteFact(label: String, value: String) {
+fun RowScope.CampsiteFact(label: String, value: String) {
     Column(
         modifier = Modifier.weight(1f),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -905,7 +1024,7 @@ private fun RowScope.CampsiteFact(label: String, value: String) {
 
 /** A titled block. Blank text is skipped so empty policies do not leave a heading. */
 @Composable
-private fun CampsiteSection(title: String, body: String) {
+fun CampsiteSection(title: String, body: String) {
     if (body.isBlank()) return
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
@@ -919,7 +1038,7 @@ private fun CampsiteSection(title: String, body: String) {
 
 /** A colored dot and a short calendar key. */
 @Composable
-private fun LegendDot(color: Color, label: String) {
+fun LegendDot(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
@@ -932,7 +1051,7 @@ private fun LegendDot(color: Color, label: String) {
 }
 
 /** Short map caption. Four decimal places is enough to find the pin. */
-private fun readableCoordinates(latitude: Double, longitude: Double): String {
+fun readableCoordinates(latitude: Double, longitude: Double): String {
     if (latitude == 0.0 && longitude == 0.0) return "The owner has not set a map pin"
     return "${"%.4f".format(latitude)}, ${"%.4f".format(longitude)}"
 }
@@ -976,7 +1095,11 @@ fun EntrantNotificationList(
             Text(text = "Notifications",
                 style = MaterialTheme.typography.titleLarge)
         }
-        Spacer(modifier = Modifier.height(16.dp))
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 8.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
 
         // Display the signed-in entrant's win/loss messages and other alerts.
         if (notificationsOff) {
@@ -1109,6 +1232,11 @@ fun EntrantReservationList(
                 OutlinedButton(onClick = { showPast = true }) { Text("Past") }
             }
         }
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 8.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
 
         if (shown.isEmpty()) Text(if (showPast) "No past reservations" else "No active reservations")
         shown.forEach { reservation ->
@@ -1120,48 +1248,121 @@ fun EntrantReservationList(
                 )
             ) {
                 Column(
-                    Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(reservation.campsiteName, style = MaterialTheme.typography.titleMedium)
-                    Text("${reservation.startDate} to ${reservation.endDate}")
-                    if (!showPast) {
-Button(onClick = {
-                            reservationController?.cancel(reservation)
-                            cancelled = reservation to System.currentTimeMillis()
-                        }) { Text("Cancel reservation") }
-                    } else{
-                        if(reservation.rating == 0){
-                            Text("Rate your stay:")
-                            Row{
-                                for (stars in 1..5){
-                                    TextButton(onClick = {
-                                        if(reservationController != null){
-                                            val error = reservationController.rate(reservation, stars)
-                                            if (error == null){
-                                                rateMessage = "Thanks. You rated " + reservation.campsiteName + " " + stars + "★"
-                                            } else{
+                    Surface(
+                        shape = RoundedCornerShape(50.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer
+                    ) {
+                        Text(
+                            if (showPast) "Past" else "Active",
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                    Text(
+                        reservation.campsiteName,
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DateRange,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            formatDateRangeForDisplay(reservation.startDate, reservation.endDate),
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                    Text(
+                        "Guests: ${reservation.guestCount}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
+
+                    if (showPast) {
+                        Text(if (reservation.rating == 0) "Rate your stay:" else "Your rating")
+                        Row {
+                            for (stars in 1..5) {
+                                val starIcon =
+                                    if (stars <= reservation.rating) Icons.Default.Star
+                                    else Icons.Default.StarBorder
+                                if (reservation.rating == 0) {
+                                    IconButton(
+                                        onClick = {
+                                            reservationController?.let { controller ->
+                                                val error = controller.rate(reservation, stars)
                                                 rateMessage = error
+                                                    ?: "Thanks. You rated ${reservation.campsiteName} $stars★"
                                             }
                                         }
-                                    }) {Text(stars.toString() + "★")}
+                                    ) {
+                                        Icon(
+                                            imageVector = starIcon,
+                                            contentDescription = "Rate $stars stars",
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                } else {
+                                    Icon(
+                                        imageVector = starIcon,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 4.dp)
+                                    )
                                 }
                             }
-                        }else {
-                            Text("You rated this stay " + reservation.rating + "★")
                         }
                     }
-                    Button(onClick = {
-                        repository?.let { repo ->
-                            repo.openReservationId = reservation.id
-                            repo.openMessageOwnerId = repo.campsites
-                                .find { it.id == reservation.campsiteId }?.ownerId.orEmpty()
-                            repo.openMessageEntrantId = reservation.entrantId
-                            repo.openMessageLotteryId = null
+
+                    Button(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            repository?.let { repo ->
+                                repo.openReservationId = reservation.id
+                                repo.openMessageOwnerId = repo.campsites
+                                    .find { it.id == reservation.campsiteId }?.ownerId.orEmpty()
+                                repo.openMessageEntrantId = reservation.entrantId
+                                repo.openMessageLotteryId = null
+                            }
+                            navController.navigate(EntrantRoutes.MESSAGE)
                         }
-                        navController.navigate(EntrantRoutes.MESSAGE)
-                    }) { Text("Message owner") }
+                    ) { Text("Message owner") }
+
+                    if (!showPast) {
+                        OutlinedButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer
+                            ),
+                            border = BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.error
+                            ),
+                            onClick = {
+                                reservationController?.cancel(reservation)
+                                cancelled = reservation to System.currentTimeMillis()
+                            }
+                        ) { Text("Cancel reservation") }
+                    }
                 }
             }
         }
@@ -1173,7 +1374,7 @@ Button(onClick = {
                 title = { Text("Reservation cancelled") },
                 text = {
                     Text(
-                        "${r.campsiteName}, ${r.startDate} to ${r.endDate}. " +
+                        "${r.campsiteName}, ${formatDateRangeForDisplay(r.startDate, r.endDate)}. " +
                                 if (off) "Download your confirmation below."
                                 else "A confirmation was sent to your notifications."
                     )
@@ -1220,7 +1421,11 @@ fun EntrantMessageList(
             singleLine = true
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 8.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
 
         if (threads.isEmpty()) {
             Text("No conversations yet. Message an owner from a reservation or lottery.")
@@ -1292,6 +1497,10 @@ fun EntrantMessageScreen(
         repository?.let { MessageView(it) }
     }
     DisposableEffect(view) { onDispose { view?.remove() } }
+    val messageScrollState = rememberScrollState()
+    LaunchedEffect(view?.messages?.size) {
+        messageScrollState.animateScrollTo(messageScrollState.maxValue)
+    }
 
     val reservation = repository?.reservations?.find { it.id == repository.openReservationId }
     val campsite = repository?.campsites?.find { it.id == reservation?.campsiteId }
@@ -1319,6 +1528,10 @@ fun EntrantMessageScreen(
     EntrantPage(
         navController,
         showBack = true,
+        topBar = {
+            Text(text = title, style = MaterialTheme.typography.titleLarge)
+        },
+        scrollState = messageScrollState,
         bottomBar = if (ownerId.isNotBlank() && entrantId.isNotBlank()) {{
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 sendError?.let { Text(it) }
@@ -1339,21 +1552,15 @@ fun EntrantMessageScreen(
             }
         }} else null
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(text = title, style = MaterialTheme.typography.titleLarge)
-            }
-        }
-
         if (ownerId.isBlank() || entrantId.isBlank()) {
             Text("Open a conversation from a campsite, lottery, or reservation.")
         } else {
             view?.messages.orEmpty().forEach { message ->
-                val isSender = message.senderId == repository?.uid
+                val isSender = if(ownerId != entrantId){  //messages show on diff sides if same account is sending the messages
+                        message.senderId == repository?.uid
+                    }else{
+                        !message.fromOwner
+                    }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = if (isSender) Arrangement.End else Arrangement.Start
@@ -1411,20 +1618,27 @@ fun EntrantProfileScreen(
 
     val profile = view.profile
     val notificationsOn = profile?.notificationsOn ?: true
+    val darkModeOn = profile?.darkMode ?: isSystemInDarkTheme()
     var showEdit by rememberSaveable { mutableStateOf(false) }
     var imageMessage by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
-    // Photo picker. No storage permission is required: the system hands us one image.
+    val scope = rememberCoroutineScope()
+    // Photo picker. The picture is shrunk, then stored in Firestore.
     val imagePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val path = copyPickedImage(context, uri, "profile-$entrantId.jpg")
-        if (path == null) {
-            imageMessage = "Could not save that picture"
-        } else {
-            controller.setProfileImage(path)
-            imageMessage = null
+        scope.launch {
+            imageMessage = "Uploading photo…"
+            val marker = withContext(Dispatchers.IO) {
+                CampImages.upload(context, uri, CampImages.profilePath(entrantId))
+            }
+            if (marker == null) {
+                imageMessage = "Could not save that picture"
+            } else {
+                controller.setProfileImage(marker)
+                imageMessage = null
+            }
         }
     }
 
@@ -1495,9 +1709,17 @@ fun EntrantProfileScreen(
         }
         if (!profile?.profileImageUri.isNullOrBlank()) {
             TextButton(onClick = {
-                profile?.profileImageUri?.let { path -> File(path).delete() }
-                controller.setProfileImage(null)
-                imageMessage = null
+                val path = profile?.profileImageUri
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        CampImages.delete(CampImages.profilePath(entrantId))
+                        if (path != null && !path.startsWith("firestore:") && !path.startsWith("http")) {
+                            File(path).delete()
+                        }
+                    }
+                    controller.setProfileImage(null)
+                    imageMessage = null
+                }
             }) { Text("Remove photo") }
         }
         imageMessage?.let { Text(it) }
@@ -1537,6 +1759,32 @@ fun EntrantProfileScreen(
                 Switch(
                     checked = notificationsOn,
                     onCheckedChange = { controller.setNotifications(it) }
+                )
+            }
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Default.DarkMode,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    "Dark mode",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Switch(
+                    checked = darkModeOn,
+                    onCheckedChange = { controller.setDarkMode(it) }
                 )
             }
         }
@@ -1752,58 +2000,26 @@ fun AppRules(onDismiss: () -> Unit) {
 }
 
 
-//campsite rules
-@Composable
-fun CampsiteRules(rulesText: String,
-                         onDismiss: () -> Unit,
-                         onConfirm: () -> Unit
-    ) {
-    var hasRead by rememberSaveable { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("App Guide & Policy") },
-        text = {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 400.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .heightIn(max = 300.dp)
-                ) {
-                    Text(rulesText, style = MaterialTheme.typography.bodyMedium)
-                }
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { hasRead = !hasRead },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(checked = hasRead, onCheckedChange = { hasRead = it })
-                    Text("I have read and agree to the campsite rules and policies")
-                }
-            }
-        },
-        confirmButton = {
-            Button(onClick = onConfirm, enabled = hasRead) {
-                Text("Confirm reservation")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        }
-    )
-}
-
-
-// QR CODE SCREEN
+/**
+ * QR code scanner screen for entrants.
+ *
+ * Asks for camera permission, then shows the camera. When a DasCamp QR code is read,
+ * it opens that campsite (it sets [DasCampRepository.openCampsiteId] and goes to
+ * [EntrantRoutes.CAMPSITE], the same way the campsite list does).
+ * Any other QR code shows "Not a DasCamp QR Code".
+ *
+ * The camera reads one code per visit, so the entrant reopens the screen to scan again.
+ *
+ * @param navController used to open the scanned campsite
+ * @param repository where the scanned campsite id is stored; if null, every scan
+ * shows the "Not a DasCamp QR Code" message
+ */
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun EntrantQrCodeScreen(navController: NavController) {
+fun EntrantQrCodeScreen(navController: NavController, repository: DasCampRepository? = null) {
     val context = LocalContext.current
+    val qrController =  remember { QrCodeController() }
+    var scanMessage by remember {mutableStateOf("")}
     var hasCameraPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
@@ -1839,7 +2055,13 @@ fun EntrantQrCodeScreen(navController: NavController) {
                     QrCameraPreview(
                         modifier = Modifier.fillMaxSize()
                     ) { scannedValue ->
-                        navController.navigate(EntrantRoutes.CAMPSITE)
+                       val id = qrController.campsiteIdFrom(scannedValue)
+                        if (id != null && repository != null){
+                            repository.openCampsiteId = id
+                            navController.navigate(EntrantRoutes.CAMPSITE)
+                        } else {
+                            scanMessage = "Not a DasCamp QR Code"
+                        }
                     }
                 } else {
                 Column(
@@ -1858,16 +2080,9 @@ fun EntrantQrCodeScreen(navController: NavController) {
                 }
             }
             }
+            Text (scanMessage)
         }
     }
-}
-
-//camera for qr code scanning
-@Composable
-fun QrCameraPreview(
-    modifier: Modifier = Modifier,
-    onQrScanned: (String) -> Unit
-) {
 }
 
 //Rules and policies
