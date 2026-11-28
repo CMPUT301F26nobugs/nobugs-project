@@ -119,8 +119,6 @@ class NotificationsController(private val store: CampStore) {
         allowedTypes: Set<NotificationType>
     ): List<Notification> {
         val user = store.currentUser
-        android.util.Log.d("InboxDebug", "user=${user?.id} notificationsOn=${user?.notificationsOn} total=${notifications.size}")
-
         if (user == null || !user.notificationsOn) return emptyList()
 
         return notifications
