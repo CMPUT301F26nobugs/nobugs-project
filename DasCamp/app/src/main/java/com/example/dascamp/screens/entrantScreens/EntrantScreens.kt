@@ -945,12 +945,28 @@ fun EntrantCampsiteScreen(navController: NavController, repository: DasCampRepos
                 "Reserved ${formatDateRangeForDisplay(myReservation.startDate, myReservation.endDate)}. You can rate the campsite and message the owner.",
                 style = MaterialTheme.typography.bodyMedium
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 (1..5).forEach { star ->
-                    if (star == reviewStars) {
-                        Button(onClick = { reviewStars = star }) { Text("$star") }
-                    } else {
-                        OutlinedButton(onClick = { reviewStars = star }) { Text("$star") }
+                    IconButton(
+                        modifier = Modifier.weight(1f),
+                        onClick = { reviewStars = star }
+                    ) {
+                        Icon(
+                            imageVector = if (star <= reviewStars) {
+                                Icons.Default.Star
+                            } else {
+                                Icons.Default.StarBorder
+                            },
+                            contentDescription = "Rate $star stars",
+                            tint = if (star <= reviewStars) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(32.dp)
+                        )
                     }
                 }
             }
