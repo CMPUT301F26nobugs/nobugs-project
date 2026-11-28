@@ -343,6 +343,7 @@ fun OwnerCampsite(
 ) {
     val scope = rememberCoroutineScope()
     val campsite = repository?.campsites?.find { it.id == repository.openCampsiteId }
+    var showDeleteConfirmation by rememberSaveable { mutableStateOf(false) }
 
     if (campsite == null){
         OwnerPage(navController, showBack = true ) {
@@ -361,38 +362,67 @@ fun OwnerCampsite(
             ) {}
         }
 
-        //Location
-        Text("Location", style = MaterialTheme.typography.titleMedium)
-        Text(campsite.location)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("Campsite details", style = MaterialTheme.typography.titleMedium)
+                Text("Location", style = MaterialTheme.typography.labelMedium)
+                Text(campsite.location)
+                Text("Price per night", style = MaterialTheme.typography.labelMedium)
+                Text("\$${formatPrice(campsite.pricePerNight)}")
+                Text("Maximum guests", style = MaterialTheme.typography.labelMedium)
+                Text(campsite.maxOccupancy.toString())
+                Text("Tags", style = MaterialTheme.typography.labelMedium)
+                Text(campsite.tags.joinToString(", ").ifBlank { "None" })
+                Text("Description", style = MaterialTheme.typography.labelMedium)
+                Text(campsite.description.ifBlank { "No description provided" })
+            }
+        }
 
-        //Price
-        Text("Price per Night", style = MaterialTheme.typography.titleMedium)
-        Text("$" + formatPrice(campsite.pricePerNight))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Rules and cancellation", style = MaterialTheme.typography.titleMedium)
+                Text("Rules", style = MaterialTheme.typography.labelMedium)
+                Text(campsite.rules.ifBlank { "No rules provided" })
+                Text("Cancellation policy", style = MaterialTheme.typography.labelMedium)
+                Text(campsite.cancellationPolicy.ifBlank { "No cancellation policy provided" })
+            }
+        }
 
-        //Maximum guests
-        Text("Maximum Guests", style = MaterialTheme.typography.titleMedium)
-        Text(campsite.maxOccupancy.toString())
-
-        //Tags
-        Text("Tags", style = MaterialTheme.typography.titleMedium)
-        Text(campsite.tags.joinToString(", "))
-
-        //Description
-        Text("Description", style = MaterialTheme.typography.titleMedium)
-        Text(campsite.description)
-
-        //Rules
-        Text("Rules", style = MaterialTheme.typography.titleMedium)
-        Text(campsite.rules)
-
-        //Cancellation
-        Text("Cancellation", style = MaterialTheme.typography.titleMedium)
-        Text(campsite.cancellationPolicy)
-
-        //Availability
-        Text("Availability", style = MaterialTheme.typography.titleMedium)
-        for (range in campsite.availability){
-            Text(formatDateRangeForDisplay(range.start, range.end))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Availability", style = MaterialTheme.typography.titleMedium)
+                if (campsite.availability.isEmpty()) {
+                    Text("No availability dates listed")
+                } else {
+                    campsite.availability.forEach { range ->
+                        Text(formatDateRangeForDisplay(range.start, range.end))
+                    }
+                }
+            }
         }
 
         //Button Edit
@@ -436,16 +466,39 @@ fun OwnerCampsite(
                 1.dp,
                 MaterialTheme.colorScheme.error
             ),
-            onClick = {
-                scope.launch {
-                    withContext(Dispatchers.IO) {
-                        CampImages.delete(CampImages.campsitePath(campsite.id))
+            onClick = { showDeleteConfirmation = true }
+        ) { Text("Delete campsite") }
+    }
+
+    if (showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmation = false },
+            title = { Text("Delete campsite?") },
+            text = {
+                Text("Delete ${campsite.name}? This action cannot be undone.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirmation = false
+                        scope.launch {
+                            withContext(Dispatchers.IO) {
+                                CampImages.delete(CampImages.campsitePath(campsite.id))
+                            }
+                            repository?.deleteCampsite(campsite)
+                            navController.popBackStack()
+                        }
                     }
-                    repository?.deleteCampsite(campsite)
-                    navController.popBackStack()
+                ) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirmation = false }) {
+                    Text("Cancel")
                 }
             }
-        ) { Text("Delete campsite") }
+        )
     }
 }
 /** Empty publish form. Publish opens the blank details page. The fields are not stored. */
@@ -1361,18 +1414,35 @@ fun OwnerReservationDetails(navController: NavController, repository: DasCampRep
     }
     OwnerPage(navController, showBack = true){
         Text("Reservation", style = MaterialTheme.typography.titleLarge)
-        Text("Campsite: " + reservation.campsiteName)
-        Text("Entrant: " + reservation.entrantName)
-        Text("Dates: " + formatDateRangeForDisplay(reservation.startDate, reservation.endDate))
-        Text("Guests: " + reservation.guestCount)
-        Text("Status: " + reservation.status)
-        if(reservation.cancelReason != null){
-            Text("Reason: " + reservation.cancelReason)
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically){
-            Checkbox(checked = reservation.rulesAccepted, onCheckedChange = null)
-            Text("Rules & Policies Confirmed")
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(reservation.campsiteName, style = MaterialTheme.typography.titleMedium)
+                HorizontalDivider()
+                Text("Entrant", style = MaterialTheme.typography.labelMedium)
+                Text(reservation.entrantName)
+                Text("Dates", style = MaterialTheme.typography.labelMedium)
+                Text(formatDateRangeForDisplay(reservation.startDate, reservation.endDate))
+                Text("Guests", style = MaterialTheme.typography.labelMedium)
+                Text(reservation.guestCount.toString())
+                Text("Status", style = MaterialTheme.typography.labelMedium)
+                Text(reservation.status.toString())
+                reservation.cancelReason?.let { reason ->
+                    Text("Cancellation reason", style = MaterialTheme.typography.labelMedium)
+                    Text(reason)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = reservation.rulesAccepted, onCheckedChange = null)
+                    Text("Rules and policies confirmed")
+                }
+            }
         }
 
         if(reservation.status == ReservationStatus.ACTIVE){
@@ -1392,7 +1462,7 @@ fun OwnerReservationDetails(navController: NavController, repository: DasCampRep
                     }
                 }
             ) {Text("Reject Reservation")}
-            Text(message)
+            if (message.isNotBlank()) Text(message)
         }
         Button(
             modifier = Modifier.fillMaxWidth(),

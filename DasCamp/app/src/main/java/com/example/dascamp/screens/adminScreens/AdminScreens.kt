@@ -792,6 +792,29 @@ private fun AdminCampsiteSummaryCard(campsite: Campsite, onClick: () -> Unit){
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            StoredImage(
+                path = campsite.imageUri,
+                contentDescription = campsite.name,
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(RoundedCornerShape(10.dp)),
+                contentScale = ContentScale.Crop
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Image,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -812,7 +835,12 @@ private fun AdminCampsiteSummaryCard(campsite: Campsite, onClick: () -> Unit){
                 color = MaterialTheme.colorScheme.secondaryContainer
             ) {
                 Text(
-                    text = "★ ${"%.1f".format(campsite.rating)}",
+                    text = if (campsite.ratingCount > 0) {
+                        "★ ${"%.1f".format(campsite.rating)} · " +
+                            "${campsite.ratingCount} reviews"
+                    } else {
+                        "Not rated yet"
+                    },
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer
