@@ -1909,10 +1909,14 @@ private fun ProfileDetail(icon: androidx.compose.ui.graphics.vector.ImageVector,
 }
 
 /**
- * QR code scanner screen. Currently a placeholder: it shows a QR icon and a
- * "SCAN" button that navigates to the campsite screen.
+ * Popup where the entrant edits their name, email, and phone (US 01.07.03).
  *
- * @param navController used to navigate after "scanning"
+ * @param initialFirst first name to start with
+ * @param initialLast last name to start with
+ * @param initialEmail email to start with
+ * @param initialPhone phone number to start with
+ * @param onDismiss called when Cancel is pressed
+ * @param onSave called with the new first, last, email, and phone
  */
 //edit profile
 @Composable
@@ -1980,7 +1984,11 @@ fun EditProfile(
     )
 }
 
-//app rules
+/**
+ * Popup showing the app guidelines and privacy policy (US 01.11.01).
+ *
+ * @param onDismiss called when the popup is closed
+ */
 @Composable
 fun AppRules(onDismiss: () -> Unit) {
     AlertDialog(
@@ -2112,24 +2120,3 @@ fun EntrantQrCodeScreen(navController: NavController, repository: DasCampReposit
         }
     }
 }
-
-//Rules and policies
-private const val SAMPLE_RULES = """
-1. Check-in is after 2:00 PM and check-out is before 11:00 AM.
-
-2. Quiet hours are from 10:00 PM to 7:00 AM. Please respect other campers.
-
-3. Do not exceed the maximum occupancy listed for your campsite.
-
-4. Fires are only allowed in designated fire pits. Never leave a fire unattended and fully extinguish it before leaving.
-
-5. Pack out everything you bring in. Dispose of garbage and recyclables properly.
-
-6. Pets must be leashed at all times and cleaned up after.
-
-7. Do not damage trees, plants, or campsite property.
-
-8. Follow all local wildlife and safety regulations. Store food securely.
-
-9. The campsite owner may cancel a reservation if these rules are violated.
-"""
