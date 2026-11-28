@@ -100,7 +100,11 @@ class LotteryProposalController(private val store: CampStore) {
             id = proposalId,
             creatorId = creator.id,
             creatorName = creator.displayName(),
-            lotteryDraft = lottery.copy(id = proposalId, status = LotteryStatus.OPEN),
+            lotteryDraft = lottery.copy(
+                id = proposalId,
+                creatorId = creator.id,
+                status = LotteryStatus.OPEN
+            ),
             ownerApprovals = approvals,
             approvalDeadlineAt = deadline,
             createdAt = System.currentTimeMillis()

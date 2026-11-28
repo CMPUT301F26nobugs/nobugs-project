@@ -39,6 +39,8 @@ data class WaitlistEntrant(
  */
 data class Lottery(
     val id: String = "",
+    /** Owner who created the lottery; blank on older records until backfilled. */
+    val creatorId: String = "",
     val name: String = "",
     val campsiteIds: List<String> = emptyList(),
     val registrationStart: String = "",

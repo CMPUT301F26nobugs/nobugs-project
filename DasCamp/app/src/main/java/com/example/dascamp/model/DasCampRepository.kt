@@ -110,6 +110,28 @@ class DasCampRepository(override val uid: String): ObservableModel, CampStore {
     override fun updateLottery(lottery: Lottery) = save(lotteriesRef, lottery.id, lottery)
     override fun deleteLottery(lottery: Lottery) = remove(lotteriesRef, lottery.id)
 
+    override fun drawLotteryNow(
+        lotteryId: String,
+        creatorId: String
+    ) = db.runTransaction { transaction ->
+        val lotteryRef = lotteriesRef.document(lotteryId)
+        val current = transaction.get(lotteryRef).toObject(Lottery::class.java)
+            ?: return@runTransaction LotteryDrawResult(error = "Lottery not found")
+        val result = LotteryDrawRules.draw(
+            lottery = current,
+            today = LotteryDrawRules.today(),
+            now = System.currentTimeMillis(),
+            requesterId = creatorId,
+            manual = true
+        )
+        val updated = result.lottery ?: return@runTransaction result
+        transaction.set(lotteryRef, updated)
+        result.notifications.forEach { notification ->
+            transaction.set(notificationsRef.document(notification.id), notification)
+        }
+        result
+    }
+
     override fun createLotteryProposal(
         proposal: LotteryProposal,
         requestNotifications: List<Notification>

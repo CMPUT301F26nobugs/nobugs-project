@@ -60,6 +60,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import com.example.dascamp.screens.formatDateRangeForDisplay
+import com.example.dascamp.screens.formatDateForDisplay
 import com.example.dascamp.screens.formatTimestampForDisplay
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -84,6 +85,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.dascamp.controllers.ProfileController
 import com.example.dascamp.controllers.CampImages
+import com.example.dascamp.controllers.LotteryController
 import com.example.dascamp.controllers.LotteryNotificationAudience
 import com.example.dascamp.controllers.LotteryProposalController
 import com.example.dascamp.controllers.MessageController
@@ -96,6 +98,7 @@ import com.example.dascamp.model.CampsiteFormState
 import com.example.dascamp.model.DasCampRepository
 import com.example.dascamp.model.DateRange
 import com.example.dascamp.model.LotteryFormState
+import com.example.dascamp.model.LotteryDrawRules
 import com.example.dascamp.model.LotteryProposal
 import com.example.dascamp.model.LotteryProposalAction
 import com.example.dascamp.model.LotteryProposalStatus
@@ -104,6 +107,7 @@ import com.example.dascamp.model.NotificationType
 import com.example.dascamp.model.OwnerApprovalStatus
 import com.example.dascamp.model.Reservation
 import com.example.dascamp.model.ReservationStatus
+import com.example.dascamp.model.WaitlistStatus
 import com.example.dascamp.model.formatPrice
 import com.example.dascamp.model.label
 import com.example.dascamp.screens.BigButton
@@ -933,6 +937,10 @@ fun OwnerEditLottery(navController: NavController, repository: DasCampRepository
 @Composable
 fun OwnerLotteryDetails(navController: NavController, repository: DasCampRepository? = null) {
     val lottery = repository?.let { repo -> repo.lotteries.find { it.id == repo.openLotteryId } }
+    val lotteryController = remember(repository) { repository?.let { LotteryController(it) } }
+    var showDrawConfirmation by rememberSaveable(lottery?.id) { mutableStateOf(false) }
+    var drawing by remember(lottery?.id) { mutableStateOf(false) }
+    var drawMessage by rememberSaveable(lottery?.id) { mutableStateOf("") }
     OwnerPage(navController, showBack = true) {
         if (lottery == null) {
             Text("Lottery not found")
@@ -955,9 +963,39 @@ fun OwnerLotteryDetails(navController: NavController, repository: DasCampReposit
         if (ownerCount > 1) {
             Text("Shared lottery: campsites from $ownerCount owners")
         }
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { navController.navigate(OwnerRoutes.EDIT_LOTTERY) }) { Text("Edit lottery") }
+        val isCreator = lottery.creatorId.isNotBlank() && lottery.creatorId == repository?.uid
+        val now = System.currentTimeMillis()
+        val occupiedSpots = lottery.entrants.count {
+            it.status == WaitlistStatus.BOOKED ||
+                (it.status == WaitlistStatus.SELECTED &&
+                    (it.responseDeadlineAt == null || it.responseDeadlineAt > now))
+        }
+        val availableSpots = (lottery.winnerCount - occupiedSpots).coerceAtLeast(0)
+        val waitingCount = lottery.entrants.count { it.status == WaitlistStatus.WAITING }
+        val bookingPeriodOpen = LotteryDrawRules.today() <= lottery.bookingEnd
+        if (lottery.creatorId.isBlank()) {
+            Text(
+                "The lottery creator has not been recorded. Creator-only actions are unavailable until this lottery is migrated."
+            )
+        } else if (!isCreator) {
+            Text("Only the lottery creator can edit this lottery or draw winners.")
+        }
+        if (isCreator) {
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { navController.navigate(OwnerRoutes.EDIT_LOTTERY) }
+            ) { Text("Edit lottery") }
+            if (lottery.status != LotteryStatus.COMPLETED) {
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !drawing && bookingPeriodOpen && availableSpots > 0 && waitingCount > 0,
+                    onClick = { showDrawConfirmation = true }
+                ) {
+                    Text(if (lottery.status == LotteryStatus.OPEN) "Draw winners now" else "Draw replacement winners")
+                }
+            }
+            if (drawMessage.isNotBlank()) Text(drawMessage)
+        }
         Button(
             modifier = Modifier.fillMaxWidth(),
             onClick = { navController.navigate(OwnerRoutes.SEND) }) { Text("Notify the waiting list") }
@@ -985,6 +1023,54 @@ fun OwnerLotteryDetails(navController: NavController, repository: DasCampReposit
                     }) { Text("Message") }
                 }
             }
+        }
+        if (showDrawConfirmation && isCreator) {
+            val today = LotteryDrawRules.today()
+            val effectiveBookingStart = minOf(lottery.bookingStart, today)
+            AlertDialog(
+                onDismissRequest = { if (!drawing) showDrawConfirmation = false },
+                title = {
+                    Text(if (lottery.status == LotteryStatus.OPEN) "Draw lottery winners?" else "Draw replacement winners?")
+                },
+                text = {
+                    Text(
+                        "This will draw up to $availableSpots waiting entrant(s) and send win notifications. " +
+                            "Booking will be open from ${formatDateForDisplay(effectiveBookingStart)} " +
+                            "through ${formatDateForDisplay(lottery.bookingEnd)}. Entrants who are never selected " +
+                            "will receive a loss notification when booking closes."
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        enabled = !drawing,
+                        onClick = {
+                            drawing = true
+                            drawMessage = "Drawing winners…"
+                            lotteryController?.drawNow(lottery.id)
+                                ?.addOnSuccessListener { result ->
+                                    drawing = false
+                                    showDrawConfirmation = false
+                                    drawMessage = result.error
+                                        ?: "Draw complete. Selected entrants have been notified."
+                                }
+                                ?.addOnFailureListener { error ->
+                                    drawing = false
+                                    drawMessage = error.localizedMessage ?: "Could not draw winners"
+                                }
+                                ?: run {
+                                    drawing = false
+                                    drawMessage = "Lottery service is unavailable"
+                                }
+                        }
+                    ) { Text("Draw now") }
+                },
+                dismissButton = {
+                    TextButton(
+                        enabled = !drawing,
+                        onClick = { showDrawConfirmation = false }
+                    ) { Text("Cancel") }
+                }
+            )
         }
     }
 }
@@ -1036,6 +1122,16 @@ private fun LotteryForm(
     val defaultApprovalDeadline =
         proposalController?.defaultApprovalDeadline(form.registrationStart).orEmpty()
     OwnerPage(navController, showBack = true) {
+        if (existing != null && existing.creatorId != repository?.uid) {
+            Text(
+                if (existing.creatorId.isBlank()) {
+                    "The lottery creator has not been recorded. This lottery must be migrated before it can be edited."
+                } else {
+                    "Only the lottery creator can edit this lottery."
+                }
+            )
+            return@OwnerPage
+        }
         Text(title, style = MaterialTheme.typography.titleLarge)
         FormField("Lottery name", form.name, onValueChange = { typed -> form = form.copy(name = typed) })
         Text("Lottery period", style = MaterialTheme.typography.titleMedium)
@@ -1119,7 +1215,9 @@ private fun LotteryForm(
                         ?.toSet()
                         ?: emptySet()
                 )
-                val lottery = built.lottery
+                val lottery = built.lottery?.copy(
+                    creatorId = existing?.creatorId ?: repository?.uid.orEmpty()
+                )
                 if (lottery == null) {
                     error = built.error
                 } else if (repository != null) {

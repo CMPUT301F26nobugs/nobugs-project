@@ -43,6 +43,8 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -1280,27 +1282,37 @@ fun EntrantReservationList(
                     )
 
                     if (showPast) {
-                        if(reservation.rating == 0){
-                            Text("Rate your stay:", textAlign = TextAlign.Center)
-                            Row(horizontalArrangement = Arrangement.Center) {
-                                for (stars in 1..5){
-                                    TextButton(onClick = {
-                                        if(reservationController != null){
-                                            val error = reservationController.rate(reservation, stars)
-                                            if (error == null){
-                                                rateMessage = "Thanks. You rated " + reservation.campsiteName + " " + stars + "★"
-                                            } else{
+                        Text(if (reservation.rating == 0) "Rate your stay:" else "Your rating")
+                        Row {
+                            for (stars in 1..5) {
+                                val starIcon =
+                                    if (stars <= reservation.rating) Icons.Default.Star
+                                    else Icons.Default.StarBorder
+                                if (reservation.rating == 0) {
+                                    IconButton(
+                                        onClick = {
+                                            reservationController?.let { controller ->
+                                                val error = controller.rate(reservation, stars)
                                                 rateMessage = error
+                                                    ?: "Thanks. You rated ${reservation.campsiteName} $stars★"
                                             }
                                         }
-                                    }) {Text(stars.toString() + "★")}
+                                    ) {
+                                        Icon(
+                                            imageVector = starIcon,
+                                            contentDescription = "Rate $stars stars",
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                } else {
+                                    Icon(
+                                        imageVector = starIcon,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 4.dp)
+                                    )
                                 }
                             }
-                        }else {
-                            Text(
-                                "You rated this stay " + reservation.rating + "★",
-                                textAlign = TextAlign.Center
-                            )
                         }
                     }
 

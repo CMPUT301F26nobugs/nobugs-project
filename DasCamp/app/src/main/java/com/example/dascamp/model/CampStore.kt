@@ -23,6 +23,7 @@ interface CampStore {
     fun addLottery(lottery: Lottery)
     fun updateLottery(lottery: Lottery)
     fun deleteLottery(lottery: Lottery)
+    fun drawLotteryNow(lotteryId: String, creatorId: String): Task<LotteryDrawResult>
     fun createLotteryProposal(
         proposal: LotteryProposal,
         requestNotifications: List<Notification>
