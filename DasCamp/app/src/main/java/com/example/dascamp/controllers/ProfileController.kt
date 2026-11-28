@@ -41,13 +41,7 @@ class ProfileController(private val store: CampStore) {
             user.copy(ownerApplication = OwnerApplicationStatus.PENDING)
         )
     }
-
-    // Lets the signed-in user act as an owner (admins included). Entrant stays on
-    fun becomeOwner() {
-        val user = store.currentUser ?: return
-        if (!user.owner) store.updateUser(user.copy(owner = true))
-    }
-
+    
     /**
      * Turns the signed-in user's notifications on or off (US 01.10.01).
      * @param on true to get notifications, false to opt out
