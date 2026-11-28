@@ -47,6 +47,24 @@ class FakeCampStore(override val uid: String) : CampStore {
         _lotteries.removeAll { it.id == lottery.id }
     }
 
+    override fun drawLotteryNow(
+        lotteryId: String,
+        creatorId: String
+    ): Task<LotteryDrawResult> {
+        val lottery = _lotteries.firstOrNull { it.id == lotteryId }
+            ?: return Tasks.forResult(LotteryDrawResult(error = "Lottery not found"))
+        val result = LotteryDrawRules.draw(
+            lottery = lottery,
+            today = LotteryDrawRules.today(),
+            now = System.currentTimeMillis(),
+            requesterId = creatorId,
+            manual = true
+        )
+        result.lottery?.let(::addLottery)
+        result.notifications.forEach(::addNotification)
+        return Tasks.forResult(result)
+    }
+
     override fun createLotteryProposal(
         proposal: LotteryProposal,
         requestNotifications: List<Notification>

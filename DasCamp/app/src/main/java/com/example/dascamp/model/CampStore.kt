@@ -33,6 +33,8 @@ interface CampStore {
     fun updateLottery(lottery: Lottery)
     /** Deletes a lottery. */
     fun deleteLottery(lottery: Lottery)
+    /** Draws a lottery's winners right away, without waiting for registration to end. */
+    fun drawLotteryNow(lotteryId: String, creatorId: String): Task<LotteryDrawResult>
     /** Saves a shared lottery proposal and sends its approval requests to the other owners. */
     fun createLotteryProposal(
         proposal: LotteryProposal,
@@ -44,7 +46,7 @@ interface CampStore {
         ownerId: String,
         approve: Boolean
     ): Task<LotteryProposalAction>
-    /** Saves an owner's approve or decline answer to a shared lottery proposal. */
+    /** Cancels a shared lottery proposal. Only the owner who made it can. */
     fun cancelLotteryProposal(
         proposalId: String,
         creatorId: String
