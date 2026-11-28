@@ -32,6 +32,7 @@ class ReservationView (private val repository: DasCampRepository ): ModelView {
         reservations = repository.reservations.toList()
     }
 
+    /** Stops watching the repository. Call when the screen closes. */
     fun remove(){
         repository.removeView(this)
     }

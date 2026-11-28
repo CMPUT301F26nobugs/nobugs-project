@@ -35,7 +35,7 @@ class ProfileView(private val repository: DasCampRepository,
         profile = repository.currentUser
     }
 
-    // Stop watching
+    /** Stops watching the profile. Call when the screen closes. */
     fun remove() {
         repository.removeView(this)
     }
