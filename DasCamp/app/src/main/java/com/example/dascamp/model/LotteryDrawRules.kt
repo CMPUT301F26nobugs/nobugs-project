@@ -7,7 +7,13 @@ import java.util.Locale
 import java.util.Random
 import java.util.UUID
 
-/** Result of applying shared lottery draw rules. */
+/**
+ * Result of applying shared lottery draw rules.
+ *
+ * @property lottery updated lottery, or null when the operation failed
+ * @property notifications result notifications to save
+ * @property error reason the operation could not be completed, or null on success
+ */
 data class LotteryDrawResult(
     val lottery: Lottery? = null,
     val notifications: List<Notification> = emptyList(),
@@ -103,7 +109,12 @@ object LotteryDrawRules {
         return LotteryDrawResult(updatedLottery, notifications)
     }
 
-    /** Completes a lottery after its booking period and notifies never-selected entrants. */
+    /**
+     * Completes a lottery after its booking period and notifies never-selected entrants.
+     *
+     * @param lottery lottery to complete
+     * @return updated lottery and loss notifications, or an error if already complete
+     */
     fun finishBooking(lottery: Lottery): LotteryDrawResult {
         if (lottery.status == LotteryStatus.COMPLETED) {
             return LotteryDrawResult(error = "Lottery is complete")
@@ -148,7 +159,7 @@ object LotteryDrawRules {
         }
         return if (changed) lottery.copy(entrants = entrants) else null
     }
-    /** Today's date as text**/
+    /** @return today's date in `yyyy-MM-dd` format. */
     fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
     private fun outcomeNotification(

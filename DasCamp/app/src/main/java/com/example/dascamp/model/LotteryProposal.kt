@@ -54,7 +54,15 @@ data class LotteryProposal(
     val createdAt: Long = 0L,
     val status: LotteryProposalStatus = LotteryProposalStatus.PENDING
 ) {
-    /** Creates one notification record per distinct selected recipient. */
+    /**
+     * Creates one notification record per distinct selected recipient.
+     *
+     * @param type notification type to create
+     * @param message text to include in each notification
+     * @param senderId ID of the user or system sending the notification
+     * @param recipientIds owners to notify; defaults to the proposal's owners
+     * @return one notification for each selected owner found in this proposal
+     */
     fun notifications(
         type: NotificationType,
         message: String,

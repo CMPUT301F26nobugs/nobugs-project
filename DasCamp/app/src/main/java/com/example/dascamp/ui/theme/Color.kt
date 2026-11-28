@@ -2,6 +2,11 @@ package com.example.dascamp.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
+/**
+ * Shared Material color values used by the app's themes.
+ *
+ * Outstanding issues: none currently identified.
+ */
 val Purple80 = Color(0xFFD0BCFF)
 val PurpleGrey80 = Color(0xFFCCC2DC)
 val Pink80 = Color(0xFFEFB8C8)
