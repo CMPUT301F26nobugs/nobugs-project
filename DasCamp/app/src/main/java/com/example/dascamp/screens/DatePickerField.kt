@@ -32,6 +32,16 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
+/**
+ * A text field that opens a calendar popup to pick a date.
+ *
+ * @param value the picked date, like "2027-05-01", or "" for none
+ * @param onDateSelected called with the new date
+ * @param modifier size and placement
+ * @param label text above the field
+ * @param placeholder text shown when empty
+ * @param clearable true to show a button that clears the date
+ */
 @Composable
 fun DatePickerField(
     value: String,

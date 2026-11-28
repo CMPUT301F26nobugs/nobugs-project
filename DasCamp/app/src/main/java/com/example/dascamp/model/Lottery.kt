@@ -1,7 +1,11 @@
 package com.example.dascamp.model
 
+/**
+ * Where a lottery is: OPEN (taking entrants), DRAWN (winners are booking), COMPLETED (over).
+ */
 enum class LotteryStatus { OPEN, DRAWN, COMPLETED }
 
+/** The status as text for the screen, like "Open". */
 fun LotteryStatus.label(): String = when (this) {
     LotteryStatus.OPEN -> "Open"
     LotteryStatus.DRAWN -> "Booking in progress"
@@ -23,6 +27,14 @@ fun WaitlistStatus.label(): String = when (this) {
     WaitlistStatus.EXPIRED -> "Offer expired"
 }
 
+/**
+ * One entrant on a lottery's waiting list.
+ *
+ * @property entrantId the entrant's user id
+ * @property name the name shown on the list
+ * @property joinedAt when they joined, so the list can be shown in join order
+ * @property status where they are in the lottery
+ */
 data class WaitlistEntrant(
     val entrantId: String = "",
     val name: String = "",
@@ -55,6 +67,9 @@ data class Lottery(
     val entrants: List<WaitlistEntrant> = emptyList()
 )
 
+/**
+ * What the owner has typed in the lottery form. Everything is text until [toLottery] checks it.
+ */
 data class LotteryFormState(
     val name: String = "",
     val campsiteIds: List<String> = emptyList(),
@@ -164,4 +179,10 @@ data class LotteryFormState(
     }
 }
 
+/**
+ * The result of checking a lottery form.
+ *
+ * @property lottery the finished lottery, or null if the form had a problem
+ * @property error what to fix, or null if it worked
+ */
 data class LotteryBuild(val lottery: Lottery?, val error: String?)
