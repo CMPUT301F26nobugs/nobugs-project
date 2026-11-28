@@ -2,6 +2,7 @@ package com.example.dascamp.screens.adminScreens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -46,6 +48,8 @@ import androidx.navigation.compose.rememberNavController
 import com.example.dascamp.screens.BigButton
 import com.example.dascamp.screens.EmptyCard
 import com.example.dascamp.screens.EmptyValue
+import com.example.dascamp.screens.formatDateRangeForDisplay
+import com.example.dascamp.screens.formatTimestampForDisplay
 import com.example.dascamp.screens.LocalCurrentUser
 import com.example.dascamp.ui.theme.DasCampTheme
 import androidx.compose.ui.window.Dialog
@@ -143,24 +147,30 @@ fun AdminDashboard(navController: NavController, onSignOut: () -> Unit = {}) {
         // Campsite button & profiles button container
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Campsite list button
             BigButton(
                 onClickAction = { navController.navigate(AdminRoutes.CAMPSITE_LIST) },
                 icon = Icons.Default.LocationOn,
                 iconDesc = "campsites",
-                label = "View\nCampsites"
+                label = "View\nCampsites",
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = 150.dp)
+                    .aspectRatio(1f)
             )
-
-            Spacer(modifier = Modifier.padding(8.dp))
 
             // Profile list button
             BigButton(
                 onClickAction = { navController.navigate(AdminRoutes.PROFILE_LIST) },
                 icon = Icons.Default.Person,
                 iconDesc = "profiles",
-                label = "View\nProfiles"
+                label = "View\nProfiles",
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = 150.dp)
+                    .aspectRatio(1f)
             )
         }
 
@@ -665,11 +675,7 @@ private fun LogScreen(
         notes.forEach { note ->
 
             // Time sent
-            val time = note.sentAt.toLongOrNull()?.let {
-                // Format the time to display as "yyyy-MM-dd HH:mm"
-                java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
-                    .format(java.util.Date(it))
-            } ?: "Unknown Time" // display "Unknown Time" if it cannot be formatted.
+            val time = formatTimestampForDisplay(note.sentAt) ?: "Unknown Time"
 
             val sender = if (note.senderId.isBlank()) "System"
                 else store?.userById(note.senderId)?.displayName() ?: note.senderId
@@ -1078,7 +1084,7 @@ fun AdminViewCampsite(
         } else {
             campsite.availability.forEach { range ->
                 Text(
-                    "Open  ${range.start}  to  ${range.end}",
+                    "Open  ${formatDateRangeForDisplay(range.start, range.end)}",
                     style = MaterialTheme.typography.bodyMedium
                 )
             }

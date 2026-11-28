@@ -41,6 +41,7 @@ object OwnerApplicationStatus {
  * @property email the user's email address
  * @property phoneNumber the user's phone number (empty string if not provided)
  * @property notificationsOn whether the user wants to receive notifications; defaults to true
+ * @property darkMode the user's theme preference; null means follow the device theme
  * @property entrant whether the user holds the [Role.ENTRANT] role
  * @property owner whether the user holds the [Role.OWNER] role
  * @property admin whether the user holds the [Role.ADMIN] role
@@ -54,6 +55,7 @@ data class User(
     val email: String = "",
     val phoneNumber: String = "",
     val notificationsOn: Boolean = true,
+    val darkMode: Boolean? = null,
     val entrant: Boolean = true, // by default users are entered as an entrant
     val owner: Boolean = false,
     val admin: Boolean = false,

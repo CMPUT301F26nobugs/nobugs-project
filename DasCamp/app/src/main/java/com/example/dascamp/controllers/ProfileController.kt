@@ -53,6 +53,12 @@ class ProfileController(private val store: CampStore) {
         store.updateUser(user.copy(notificationsOn = on))
     }
 
+    /** Saves the signed-in user's light or dark theme preference. */
+    fun setDarkMode(on: Boolean) {
+        val user = store.currentUser ?: return
+        store.updateUser(user.copy(darkMode = on))
+    }
+
     fun deleteProfile() {
         val user = store.currentUser ?: return
         for (reservation in store.reservations.toList()){
