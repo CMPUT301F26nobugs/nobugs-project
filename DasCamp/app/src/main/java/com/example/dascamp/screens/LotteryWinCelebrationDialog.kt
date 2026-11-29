@@ -1,3 +1,5 @@
+// Purpose: Displays the lottery-win dialog and replayable confetti animation.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.screens
 
 import androidx.compose.animation.core.Animatable

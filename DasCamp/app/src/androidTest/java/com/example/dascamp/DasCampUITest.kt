@@ -1,3 +1,5 @@
+// Purpose: Instrumented UI tests for the main DasCamp user flows.
+// Known outstanding issues: Coverage is limited to the scenarios in this suite.
 package com.example.dascamp
 
 import androidx.compose.ui.test.assertIsDisplayed

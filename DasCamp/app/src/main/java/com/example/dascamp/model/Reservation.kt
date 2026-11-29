@@ -1,3 +1,5 @@
+// Purpose: Defines reservation records and their lifecycle status labels.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.model
 
 /**

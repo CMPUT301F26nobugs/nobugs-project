@@ -1,3 +1,5 @@
+// Purpose: Android activity entry point that launches the Compose application.
+// Known outstanding issues: None recorded.
 package com.example.dascamp
 
 import android.os.Bundle

@@ -1,3 +1,5 @@
+// Purpose: Implements entrant search, campsite, lottery, reservation, and profile screens.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.screens.entrantScreens
 
 import android.Manifest

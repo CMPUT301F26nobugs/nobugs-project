@@ -1,3 +1,5 @@
+// Purpose: Validates and coordinates campsite creation, updates, and deletion.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.controllers
 
 import com.example.dascamp.model.CampStore

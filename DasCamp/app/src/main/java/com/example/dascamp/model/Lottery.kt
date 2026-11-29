@@ -1,3 +1,5 @@
+// Purpose: Defines lottery lifecycle, waitlist entries, and lottery form conversion.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.model
 
 /**
@@ -34,6 +36,7 @@ fun WaitlistStatus.label(): String = when (this) {
  * @property name the name shown on the list
  * @property joinedAt when they joined, so the list can be shown in join order
  * @property status where they are in the lottery
+ * @property responseDeadlineAt epoch milliseconds by which a selected entrant must respond, or null if none is set
  */
 data class WaitlistEntrant(
     val entrantId: String = "",
@@ -47,7 +50,21 @@ data class WaitlistEntrant(
 /**
  * A lottery posted by the owner.
  * [campsiteIds] can hold more than one campsite
- * [winnerCount] is how many people are offered a spot
+ * [winnerCount] is how many people are offered a spot.
+ *
+ * @property id unique lottery identifier
+ * @property creatorId profile ID of the owner who created the lottery
+ * @property name lottery name shown in the app
+ * @property campsiteIds campsite listing IDs included in this lottery
+ * @property registrationStart first date entrants may join, formatted as `yyyy-MM-dd`
+ * @property registrationEnd last date entrants may join, formatted as `yyyy-MM-dd`
+ * @property bookingStart first date selected entrants may book, formatted as `yyyy-MM-dd`
+ * @property bookingEnd last date selected entrants may book, formatted as `yyyy-MM-dd`
+ * @property winnerCount maximum number of entrants selected in each draw
+ * @property responseWindowHours hours a selected entrant has to respond, capped by `bookingEnd`
+ * @property waitlistCapacity maximum number of waiting entrants, or null for no cap
+ * @property status current lottery lifecycle status
+ * @property entrants entrants retained with their current lottery outcome status
  */
 data class Lottery(
     val id: String = "",
@@ -69,6 +86,16 @@ data class Lottery(
 
 /**
  * What the owner has typed in the lottery form. Everything is text until [toLottery] checks it.
+ *
+ * @property name lottery name entered by the owner
+ * @property campsiteIds selected campsite listing IDs
+ * @property registrationStart registration opening date
+ * @property registrationEnd registration closing date
+ * @property bookingStart booking opening date
+ * @property bookingEnd booking closing date
+ * @property winnerCount number of winners as text before validation
+ * @property responseWindowHours response window in hours as text before validation
+ * @property waitlistCapacity optional waitlist capacity as text; blank means unlimited
  */
 data class LotteryFormState(
     val name: String = "",

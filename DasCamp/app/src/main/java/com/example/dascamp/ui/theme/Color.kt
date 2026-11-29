@@ -1,3 +1,5 @@
+// Purpose: Defines the color palette used by the app's Compose themes.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.ui.theme
 
 import androidx.compose.ui.graphics.Color

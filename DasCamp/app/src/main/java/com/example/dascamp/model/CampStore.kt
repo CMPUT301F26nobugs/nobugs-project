@@ -1,3 +1,5 @@
+// Purpose: Defines the storage contract shared by Firestore and in-memory test stores.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.model
 
 import com.google.android.gms.tasks.Task

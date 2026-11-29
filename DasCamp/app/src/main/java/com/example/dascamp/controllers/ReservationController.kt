@@ -1,3 +1,5 @@
+// Purpose: Validates and coordinates reservation booking, cancellation, and owner review.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.controllers
 
 import com.example.dascamp.model.CampStore

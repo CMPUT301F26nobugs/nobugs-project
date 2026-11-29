@@ -1,3 +1,5 @@
+// Purpose: Persists the profile associated with this device using local preferences.
+// Known outstanding issues: Device identity is local to the app installation.
 package com.example.dascamp.model
 
 import android.content.Context

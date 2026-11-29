@@ -1,3 +1,5 @@
+// Purpose: Observes profile model changes and exposes them to the UI.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.views
 
 import androidx.compose.runtime.getValue

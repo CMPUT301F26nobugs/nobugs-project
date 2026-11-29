@@ -1,3 +1,5 @@
+// Purpose: Defines owner–entrant messages and their chronological ordering.
+// Known outstanding issues: Legacy messages may use client timestamps when server time is absent.
 package com.example.dascamp.model
 
 import com.google.firebase.Timestamp
@@ -10,6 +12,18 @@ import com.google.firebase.firestore.ServerTimestamp
  *
  * Fields have defaults so Firestore can deserialize documents created before
  * the server timestamp field was added.
+ *
+ * @property id unique message identifier
+ * @property reservationId related reservation ID when supplied by the entry point
+ * @property ownerId owner profile ID for the shared conversation
+ * @property entrantId entrant profile ID for the shared conversation
+ * @property entrantName entrant name saved for conversation display
+ * @property body message text
+ * @property sentAt legacy client timestamp in epoch milliseconds as text
+ * @property senderId sender profile ID
+ * @property receiverId recipient profile ID
+ * @property fromOwner whether the sender is acting in the owner role
+ * @property serverSentAt Firestore server timestamp, used for ordering when available
  */
 data class OwnerMessage(
     val id: String = "",

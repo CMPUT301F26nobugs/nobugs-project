@@ -1,3 +1,5 @@
+// Purpose: Defines shared layout, navigation, and theme treatment for entrant screens.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.screens.entrantScreens
 
 import java.util.Calendar

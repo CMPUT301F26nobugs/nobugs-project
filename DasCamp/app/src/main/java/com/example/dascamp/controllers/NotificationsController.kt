@@ -1,3 +1,5 @@
+// Purpose: Creates lottery, reservation, owner-message, and proposal notifications.
+// Known outstanding issues: Push delivery depends on Firebase Cloud Messaging configuration.
 package com.example.dascamp.controllers
 
 import com.example.dascamp.model.CampStore

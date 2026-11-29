@@ -1,3 +1,5 @@
+// Purpose: Provides the app-level Compose scaffold, routing, and shared navigation.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.screens
 
 import androidx.compose.foundation.layout.Box

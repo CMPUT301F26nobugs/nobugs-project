@@ -1,3 +1,5 @@
+// Purpose: Defines reusable dashboard components shared by the app's roles.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.screens
 
 import androidx.compose.foundation.background

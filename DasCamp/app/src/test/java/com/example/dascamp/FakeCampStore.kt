@@ -1,3 +1,5 @@
+// Purpose: Provides an in-memory CampStore implementation for unit tests.
+// Known outstanding issues: The fake implements only the behavior needed by these tests.
 package com.example.dascamp
 
 import com.example.dascamp.model.*

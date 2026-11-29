@@ -1,3 +1,5 @@
+// Purpose: Defines shared layout, navigation, and theme treatment for owner screens.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.screens.ownerScreens
 
 import androidx.compose.foundation.ScrollState

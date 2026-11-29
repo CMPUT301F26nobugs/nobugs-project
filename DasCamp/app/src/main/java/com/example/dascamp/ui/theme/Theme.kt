@@ -1,3 +1,5 @@
+// Purpose: Defines light, dark, and role-specific Compose theme configuration.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.ui.theme
 
 import android.app.Activity

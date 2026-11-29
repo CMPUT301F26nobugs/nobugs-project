@@ -1,3 +1,5 @@
+// Purpose: Copies picked images into the app's private files directory.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.controllers
 
 import android.content.Context

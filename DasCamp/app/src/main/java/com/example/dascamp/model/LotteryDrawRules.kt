@@ -1,3 +1,5 @@
+// Purpose: Contains shared lottery draw, response-deadline, and booking-close rules.
+// Known outstanding issues: Date and time decisions use the device's current clock.
 package com.example.dascamp.model
 
 import java.text.SimpleDateFormat

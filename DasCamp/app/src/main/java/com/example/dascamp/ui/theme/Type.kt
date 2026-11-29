@@ -1,3 +1,5 @@
+// Purpose: Defines typography styles used by the Compose UI.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.ui.theme
 
 import androidx.compose.material3.Typography

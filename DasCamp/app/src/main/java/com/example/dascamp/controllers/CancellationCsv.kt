@@ -1,3 +1,5 @@
+// Purpose: Builds CSV text for reservation confirmations and cancellations.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.controllers
 
 import com.example.dascamp.model.Reservation

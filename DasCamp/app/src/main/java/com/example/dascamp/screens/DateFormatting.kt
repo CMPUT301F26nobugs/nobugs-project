@@ -1,3 +1,5 @@
+// Purpose: Formats and parses dates used in campsite and reservation screens.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.screens
 
 import java.text.DateFormat

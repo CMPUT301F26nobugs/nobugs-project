@@ -1,3 +1,5 @@
+// Purpose: Defines shared layout, navigation, and theme treatment for admin screens.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.screens.adminScreens
 
 import androidx.compose.foundation.layout.Arrangement

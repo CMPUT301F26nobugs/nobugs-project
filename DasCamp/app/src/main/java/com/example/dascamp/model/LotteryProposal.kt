@@ -1,3 +1,5 @@
+// Purpose: Defines shared-lottery proposal state and related notification data.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.model
 
 import java.util.UUID
@@ -42,6 +44,15 @@ data class LotteryOwnerApproval(
  * A proposed shared lottery remains here until all distinct campsite owners
  * approve it. Its draft is copied into the public lotteries collection only
  * when the proposal is published.
+ *
+ * @property id unique proposal identifier
+ * @property creatorId profile ID of the owner who created the proposal
+ * @property creatorName creator name saved for display
+ * @property lotteryDraft lottery details to publish after all required approvals
+ * @property ownerApprovals approval state for each distinct owner involved
+ * @property approvalDeadlineAt epoch milliseconds at the end of the selected approval-deadline date
+ * @property createdAt proposal creation time in epoch milliseconds
+ * @property status current proposal lifecycle status
  */
 data class LotteryProposal(
     val id: String = "",
