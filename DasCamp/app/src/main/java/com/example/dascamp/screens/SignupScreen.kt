@@ -2,6 +2,7 @@
 // Known outstanding issues: None recorded.
 package com.example.dascamp.screens
 
+import android.util.Patterns
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -95,7 +96,7 @@ fun SignUpScreen(
 
     val firstMissing = showErrors && firstName.isBlank()
     val lastMissing = showErrors && lastName.isBlank()
-    val emailMissing = showErrors && email.isBlank()
+    val emailError = showErrors && (email.isBlank() || !Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches())
     val context = LocalContext.current
     val thisDevice = deviceId.ifBlank { repository?.uid.orEmpty() }
     val storedId = DeviceSession.rememberedUserId(context)
@@ -175,14 +176,14 @@ fun SignUpScreen(
             label = "Email",
             value = email,
             onValueChange = { email = it },
-            showError = emailMissing,
-            errorText = "Enter your email",
+            showError = emailError,
+            errorText = "Enter a valid email",
             keyboardType = KeyboardType.Email
         )
         SignupField(
             label = "Phone Number (optional)",
             value = phoneNumber,
-            onValueChange = { phoneNumber = it },
+            onValueChange = { phoneNumber = it.filter { c -> c.isDigit() }.take(10)  },
             showError = false,
             errorText = "",
             keyboardType = KeyboardType.Phone
