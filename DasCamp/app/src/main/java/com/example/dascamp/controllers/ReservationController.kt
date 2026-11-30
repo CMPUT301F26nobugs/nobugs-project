@@ -1,3 +1,5 @@
+// Purpose: Validates and coordinates reservation booking, cancellation, and owner review.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.controllers
 
 import com.example.dascamp.model.CampStore
@@ -36,18 +38,32 @@ class ReservationController(private val store: CampStore) {
 
     private fun mine() = store.reservations.filter { it.entrantId == store.uid }
 
-    // Active: not cancelled and not finished yet
+    /**
+     * The signed-in entrant's upcoming stays (US 01.06.01).
+     *
+     * @return ACTIVE reservations that have not ended yet
+     */
     fun active(): List<Reservation> =
         mine().filter { it.status == ReservationStatus.ACTIVE && it.endDate >= today() }
 
-    // Past: finished stays (an ACTIVE one whose end date has passed counts too)
+    /**
+     * The signed-in entrant's finished stays (US 01.06.02).
+     * An ACTIVE reservation whose end date has passed counts as past too.
+     *
+     * @return reservations that are over
+     */
     fun past(): List<Reservation> =
         mine().filter {
             it.status == ReservationStatus.PAST ||
                     (it.status == ReservationStatus.ACTIVE && it.endDate < today())
         }
 
-    // The lottery spot this entrant has won for a campsite, if any
+    /**
+     * Finds the lottery this entrant won for a campsite, so they can book it (US 01.04.01, 01.04.02).
+     *
+     * @param campsiteId the campsite being viewed
+     * @return the lottery where the entrant is SELECTED, or null if they did not win one
+     */
     fun wonLottery(campsiteId: String): Lottery? =
         store.lotteries.firstOrNull { lottery ->
             campsiteId in lottery.campsiteIds &&
@@ -104,6 +120,12 @@ class ReservationController(private val store: CampStore) {
         return null
     }
 
+    /**
+     * Gives up a won lottery spot (US 01.04.03).
+     * Does nothing if the entrant was not selected, or their time to respond is over.
+     *
+     * @param lottery the lottery the entrant won
+     */
     fun decline(lottery: Lottery) {
         val entry = lottery.entrants.firstOrNull { it.entrantId == store.uid } ?: return
         if (entry.status != WaitlistStatus.SELECTED) return
@@ -112,6 +134,11 @@ class ReservationController(private val store: CampStore) {
         setEntryStatus(lottery, WaitlistStatus.DECLINED)
     }
 
+    /**
+     * Cancels the signed-in entrant's own reservation and sends them a notification (US 01.07.01, 01.07.02).
+     *
+     * @param reservation the reservation to cancel
+     */
     fun cancel(reservation: Reservation) {
         if (reservation.entrantId != store.uid) return
         store.updateReservation(reservation.copy(status = ReservationStatus.CANCELLED))

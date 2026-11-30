@@ -1,3 +1,5 @@
+// Purpose: Defines shared layout, navigation, and theme treatment for owner screens.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.screens.ownerScreens
 
 import androidx.compose.foundation.ScrollState
@@ -201,12 +203,4 @@ fun OwnerPage(
     }
 }
 
-@Composable
-fun BlockBox(height: Int) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(height.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
-    )
-}
+

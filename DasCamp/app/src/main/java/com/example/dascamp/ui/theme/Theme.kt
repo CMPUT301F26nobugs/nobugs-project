@@ -1,3 +1,5 @@
+// Purpose: Defines light, dark, and role-specific Compose theme configuration.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.ui.theme
 
 import android.app.Activity
@@ -12,6 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
+/**
+ * Defines the shared light and dark themes and the role-specific owner and admin accents.
+ *
+ * Outstanding issues: none currently identified.
+ */
 private val DarkColorScheme = darkColorScheme(
     primary = Purple80,
     secondary = PurpleGrey80,
@@ -34,6 +41,13 @@ private val LightColorScheme = lightColorScheme(
     */
 )
 
+/**
+ * The app's colors and text styles. Every screen is wrapped in this.
+ *
+ * @param darkTheme true for dark mode
+ * @param dynamicColor true to use the phone's wallpaper colors (Android 12+)
+ * @param content the screen to show
+ */
 @Composable
 fun DasCampTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -44,7 +58,16 @@ fun DasCampTheme(
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            if (darkTheme) {
+                val darkScheme = dynamicDarkColorScheme(context)
+                val lightScheme = dynamicLightColorScheme(context)
+                darkScheme.copy(
+                    primary = lightScheme.primary,
+                    onPrimary = lightScheme.onPrimary
+                )
+            } else {
+                dynamicLightColorScheme(context)
+            }
         }
 
         darkTheme -> DarkColorScheme

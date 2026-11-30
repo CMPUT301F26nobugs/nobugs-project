@@ -1,3 +1,5 @@
+// Purpose: Applies administrator actions to profiles, listings, reviews, and logs.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.controllers
 
 import com.example.dascamp.model.CampStore

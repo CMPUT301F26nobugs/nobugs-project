@@ -1,3 +1,5 @@
+// Purpose: Provides an in-memory CampStore implementation for unit tests.
+// Known outstanding issues: The fake implements only the behavior needed by these tests.
 package com.example.dascamp
 
 import com.example.dascamp.model.*
@@ -47,6 +49,24 @@ class FakeCampStore(override val uid: String) : CampStore {
         _lotteries.removeAll { it.id == lottery.id }
     }
 
+    override fun drawLotteryNow(
+        lotteryId: String,
+        creatorId: String
+    ): Task<LotteryDrawResult> {
+        val lottery = _lotteries.firstOrNull { it.id == lotteryId }
+            ?: return Tasks.forResult(LotteryDrawResult(error = "Lottery not found"))
+        val result = LotteryDrawRules.draw(
+            lottery = lottery,
+            today = LotteryDrawRules.today(),
+            now = System.currentTimeMillis(),
+            requesterId = creatorId,
+            manual = true
+        )
+        result.lottery?.let(::addLottery)
+        result.notifications.forEach(::addNotification)
+        return Tasks.forResult(result)
+    }
+
     override fun createLotteryProposal(
         proposal: LotteryProposal,
         requestNotifications: List<Notification>
@@ -71,6 +91,17 @@ class FakeCampStore(override val uid: String) : CampStore {
             ?: return Tasks.forResult(LotteryProposalAction.NOT_AUTHORIZED)
         if (ownApproval.status != OwnerApprovalStatus.PENDING) {
             return Tasks.forResult(LotteryProposalAction.ALREADY_RESPONDED)
+        }
+        if (proposal.approvalDeadlineAt <= System.currentTimeMillis()) {
+            val expired = proposal.copy(status = LotteryProposalStatus.EXPIRED)
+            _lotteryProposals.removeAll { it.id == proposalId }
+            _lotteryProposals.add(expired)
+            expired.notifications(
+                NotificationType.LOTTERY_PROPOSAL_UPDATE,
+                "The shared lottery proposal \"${proposal.lotteryDraft.name}\" expired before all owners responded.",
+                ""
+            ).forEach(::addNotification)
+            return Tasks.forResult(LotteryProposalAction.EXPIRED)
         }
 
         val approvals = proposal.ownerApprovals.map { approval ->
@@ -147,6 +178,7 @@ class FakeCampStore(override val uid: String) : CampStore {
         _notifications.removeAll { it.id == notification.id }
         _notifications.add(notification)
     }
+    override fun updateNotification(notification: Notification) = addNotification(notification)
     override fun deleteNotification(notification: Notification) {
         _notifications.removeAll { it.id == notification.id }
     }

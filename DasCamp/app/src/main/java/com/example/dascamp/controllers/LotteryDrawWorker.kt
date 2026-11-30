@@ -1,26 +1,28 @@
+// Purpose: Runs due lottery draws and booking-period cleanup through WorkManager.
+// Known outstanding issues: WorkManager may run later than its requested schedule.
 package com.example.dascamp.controllers
 
 import android.content.Context
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.example.dascamp.model.Lottery
+import com.example.dascamp.model.LotteryDrawResult
+import com.example.dascamp.model.LotteryDrawRules
 import com.example.dascamp.model.LotteryProposal
 import com.example.dascamp.model.LotteryProposalStatus
 import com.example.dascamp.model.LotteryStatus
 import com.example.dascamp.model.NotificationType
-import com.example.dascamp.model.WaitlistStatus
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.firestore
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.Random
 import com.google.android.gms.tasks.Tasks
 
 /**
- * Checks lotteries in persistent background work and draws those whose
- * registration period has ended. Firestore transactions ensure that only one
- * device can draw a given lottery and create its notifications.
+ * Checks lotteries in persistent background work, draws after registration,
+ * expires response offers, and finalizes at booking close. Firestore
+ * transactions keep lottery updates and notifications atomic.
  */
 class LotteryDrawWorker(context: Context, parameters: WorkerParameters) : Worker(context, parameters) {
 
@@ -37,41 +39,25 @@ class LotteryDrawWorker(context: Context, parameters: WorkerParameters) : Worker
             Tasks.await(firestore.runTransaction { transaction ->
                 val current = transaction.get(lotteryRef).toObject(Lottery::class.java)
                     ?: return@runTransaction false
-                if (current.status != LotteryStatus.OPEN || today() <= current.registrationEnd) {
-                    return@runTransaction false
-                }
-
-                val waiting = current.entrants.filter { it.status == WaitlistStatus.WAITING }
-                val winnerIds = waiting.shuffled(Random())
-                    .take(current.winnerCount.coerceAtLeast(0))
-                    .map { it.entrantId }
-                    .toSet()
-                val updatedEntrants = current.entrants.map { entrant ->
-                    when {
-                        entrant.entrantId in winnerIds -> entrant.copy(status = WaitlistStatus.SELECTED)
-                        entrant.status == WaitlistStatus.WAITING -> entrant.copy(status = WaitlistStatus.NOT_SELECTED)
-                        else -> entrant
-                    }
-                }
-
-                transaction.set(
-                    lotteryRef,
-                    current.copy(status = LotteryStatus.DRAWN, entrants = updatedEntrants)
-                )
-
-                for (entrant in updatedEntrants) {
-                    val selected = when (entrant.status) {
-                        WaitlistStatus.SELECTED -> true
-                        WaitlistStatus.NOT_SELECTED -> false
-                        else -> continue
-                    }
-                    val notification = NotificationsController.lotteryOutcome(
-                        lotteryId = current.id,
-                        lotteryName = current.name,
-                        entrantId = entrant.entrantId,
-                        entrantName = entrant.name,
-                        selected = selected
-                    )
+                val today = today()
+                val now = System.currentTimeMillis()
+                val result = when {
+                    today > current.bookingEnd -> LotteryDrawRules.finishBooking(current)
+                    current.status == LotteryStatus.OPEN && today > current.registrationEnd ->
+                        LotteryDrawRules.draw(
+                            lottery = current,
+                            today = today,
+                            now = now,
+                            requesterId = current.creatorId,
+                            manual = false
+                        )
+                    current.status == LotteryStatus.DRAWN ->
+                        LotteryDrawRules.expireOffers(current, now)?.let { LotteryDrawResult(it) }
+                    else -> null
+                } ?: return@runTransaction false
+                val updated = result.lottery ?: return@runTransaction false
+                transaction.set(lotteryRef, updated)
+                result.notifications.forEach { notification ->
                     transaction.set(
                         firestore.collection("notifications").document(notification.id),
                         notification

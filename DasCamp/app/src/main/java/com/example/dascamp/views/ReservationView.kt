@@ -1,3 +1,5 @@
+// Purpose: Observes reservation model changes and exposes them to the UI.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.views
 
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +34,7 @@ class ReservationView (private val repository: DasCampRepository ): ModelView {
         reservations = repository.reservations.toList()
     }
 
+    /** Stops watching the repository. Call when the screen closes. */
     fun remove(){
         repository.removeView(this)
     }

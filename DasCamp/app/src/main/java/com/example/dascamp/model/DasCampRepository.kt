@@ -1,3 +1,5 @@
+// Purpose: Implements the Firestore-backed CampStore and observable model.
+// Known outstanding issues: Navigation selections remain here and should move to route arguments.
 package com.example.dascamp.model
 
 import android.util.Log
@@ -11,9 +13,11 @@ import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.firestore
 
 /**
- * All the screens calls this call instead of accessing firestore themselves
- * every list in the app (like campsites, lotteries) is stored as its own collection
- * the listener reacts to the change in firestore and rebuilds the on-screen list for UI to Update
+ * Firestore-backed data source shared by the app's controllers and screens.
+ *
+ * Snapshot listeners keep the exposed collections current and notify registered views.
+ * Outstanding issue: navigation selections are still stored here; move them to route
+ * arguments so repository state contains data rather than screen state.
  */
 class DasCampRepository(override val uid: String): ObservableModel, CampStore {
     // FIRESTORE COLLECTIONS
@@ -30,6 +34,7 @@ class DasCampRepository(override val uid: String): ObservableModel, CampStore {
     // LIVE LISTS (filled from Firestore, read-only from the outside)
     private val _campsites = mutableStateListOf<Campsite>()
     override val campsites: List<Campsite> get() = _campsites
+    /** True after the first campsite snapshot has arrived. */
     var campsitesLoaded by mutableStateOf(false)
         private set
 
@@ -58,12 +63,14 @@ class DasCampRepository(override val uid: String): ObservableModel, CampStore {
 
     // False until the first users snapshot arrives
     // Tells "still loading" apart from "loaded, and this device has no user yet"
+    /** True after the first user snapshot has arrived. */
     var usersLoaded by mutableStateOf(false)
         private set
 
-    // OPEN ITEMS (which campsites/lottery the user tapped)
-    // TODO: this is screen state, not data. Move it into the route arguments later.
+    // TODO: move these screen selections into navigation route arguments.
+    /** Campsite selected for the campsite detail screen. */
     var openCampsiteId: String = ""
+    /** Lottery selected for a lottery detail or booking screen. */
     var openLotteryId: String = ""
     /** Reservation context for opening an owner/entrant conversation. US 01.14.01 */
     var openReservationId: String = ""
@@ -110,6 +117,28 @@ class DasCampRepository(override val uid: String): ObservableModel, CampStore {
     override fun updateLottery(lottery: Lottery) = save(lotteriesRef, lottery.id, lottery)
     override fun deleteLottery(lottery: Lottery) = remove(lotteriesRef, lottery.id)
 
+    override fun drawLotteryNow(
+        lotteryId: String,
+        creatorId: String
+    ) = db.runTransaction { transaction ->
+        val lotteryRef = lotteriesRef.document(lotteryId)
+        val current = transaction.get(lotteryRef).toObject(Lottery::class.java)
+            ?: return@runTransaction LotteryDrawResult(error = "Lottery not found")
+        val result = LotteryDrawRules.draw(
+            lottery = current,
+            today = LotteryDrawRules.today(),
+            now = System.currentTimeMillis(),
+            requesterId = creatorId,
+            manual = true
+        )
+        val updated = result.lottery ?: return@runTransaction result
+        transaction.set(lotteryRef, updated)
+        result.notifications.forEach { notification ->
+            transaction.set(notificationsRef.document(notification.id), notification)
+        }
+        result
+    }
+
     override fun createLotteryProposal(
         proposal: LotteryProposal,
         requestNotifications: List<Notification>
@@ -136,6 +165,18 @@ class DasCampRepository(override val uid: String): ObservableModel, CampStore {
             ?: return@runTransaction LotteryProposalAction.NOT_AUTHORIZED
         if (ownApproval.status != OwnerApprovalStatus.PENDING) {
             return@runTransaction LotteryProposalAction.ALREADY_RESPONDED
+        }
+        if (proposal.approvalDeadlineAt <= System.currentTimeMillis()) {
+            val expired = proposal.copy(status = LotteryProposalStatus.EXPIRED)
+            transaction.set(proposalRef, expired)
+            expired.notifications(
+                type = NotificationType.LOTTERY_PROPOSAL_UPDATE,
+                message = "The shared lottery proposal \"${proposal.lotteryDraft.name}\" expired before all owners responded.",
+                senderId = ""
+            ).forEach { notification ->
+                transaction.set(notificationsRef.document(notification.id), notification)
+            }
+            return@runTransaction LotteryProposalAction.EXPIRED
         }
 
         val approvals = proposal.ownerApprovals.map { approval ->
@@ -221,6 +262,7 @@ class DasCampRepository(override val uid: String): ObservableModel, CampStore {
 
     // NOTIFICATIONS
     override fun addNotification(notification: Notification) = save(notificationsRef, notification.id, notification)
+    override fun updateNotification(notification: Notification) = save(notificationsRef, notification.id, notification)
     override fun deleteNotification(notification: Notification) = remove(notificationsRef, notification.id)
 
     // USERS

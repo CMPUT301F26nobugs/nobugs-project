@@ -1,3 +1,5 @@
+// Purpose: Handles Firebase Cloud Messaging token updates and incoming push messages.
+// Known outstanding issues: Push delivery depends on Firebase project configuration.
 package com.example.dascamp
 
 import android.Manifest
@@ -17,6 +19,10 @@ import com.google.firebase.firestore.SetOptions
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
+/**
+ * Receives push notifications from Firebase and shows them on the phone.
+ * Also saves the phone's push token on the signed-in user.
+ */
 class MyFirebaseMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         super.onNewToken(token)
@@ -46,11 +52,11 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
 
     /** Displays notification */
     fun showNotification(title: String, body: String) {
-        val channelId = "dascamp_default"
+        val channelId = "dascamp_alerts"
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
-                channelId, "DasCamp notifications", NotificationManager.IMPORTANCE_DEFAULT
+                channelId, "DasCamp alerts", NotificationManager.IMPORTANCE_HIGH
             )
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
@@ -68,10 +74,11 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         )
 
         val notification = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(R.mipmap.ic_launcher) // swap for R.drawable.ic_stat_ic_notification if you create it
+            .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
             .setContentText(body)
             .setContentIntent(pendingIntent)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .build()
 

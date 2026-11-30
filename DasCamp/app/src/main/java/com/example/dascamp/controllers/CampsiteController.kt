@@ -1,3 +1,5 @@
+// Purpose: Validates and coordinates campsite creation, updates, and deletion.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.controllers
 
 import com.example.dascamp.model.CampStore
@@ -24,7 +26,18 @@ import java.util.TimeZone
  */
 class CampsiteController(private val store: CampStore) {
 
-    // Filters the store's campsites for the entrant search. Blank or null filters are ignored
+    /**
+     * Finds the campsites that match the entrant's search and filters (US 01.01.01, 01.01.02, 01.01.03).
+     * Blank or null filters are ignored.
+     *
+     * @param query text to find in the name, location, or tags
+     * @param location only campsites whose location contains this
+     * @param guests only campsites that fit this many people
+     * @param startDate first day of the search window
+     * @param endDate last day of the search window
+     * @param minimumStayDays how many days in a row must be free
+     * @return the campsites that match everything
+     */
     fun searchCampsites(
         query: String = "",
         location: String = "",

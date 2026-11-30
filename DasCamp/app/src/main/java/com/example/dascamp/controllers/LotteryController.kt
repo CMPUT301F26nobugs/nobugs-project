@@ -1,7 +1,10 @@
+// Purpose: Coordinates lottery creation, editing, waitlist participation, and drawing.
+// Known outstanding issues: Scheduled draws depend on Android background work.
 package com.example.dascamp.controllers
 
 import com.example.dascamp.model.CampStore
 import com.example.dascamp.model.Lottery
+import com.example.dascamp.model.LotteryDrawRules
 import com.example.dascamp.model.LotteryStatus
 import com.example.dascamp.model.WaitlistEntrant
 import com.example.dascamp.model.WaitlistStatus
@@ -10,9 +13,9 @@ import java.util.Random
 /**
  * Handles lottery waitlists and winner draws for DasCamp.
  *
- * Entrants join or leave a waiting list through the booking period. After
- * registration ends, [drawWinners] selects entrants and fills declined or
- * expired offers from the waitlist.
+ * Entrants join or leave a waiting list through the booking period. The owner
+ * can draw early or fill declined/expired offers, while scheduled draws use
+ * the same selection rules after registration ends.
  *
  * @property store the campsite / lottery data source
  */
@@ -107,87 +110,26 @@ class LotteryController(private val store: CampStore) {
      * @return null on success, or an error message if draw is not allowed
      */
     fun drawWinners(lottery: Lottery, random: Random = Random()): String? {
-        if (lottery.status == LotteryStatus.COMPLETED) return "Lottery is complete"
-        if (lottery.status == LotteryStatus.OPEN && today() <= lottery.registrationEnd) {
-            return "Registration has not ended"
-        }
-
         val now = System.currentTimeMillis()
-        val bookingEnded = today() > lottery.bookingEnd
-        val expired = lottery.entrants.map { entrant ->
-            if (entrant.status != WaitlistStatus.SELECTED) entrant
-            else {
-                val deadline = entrant.responseDeadlineAt ?: responseDeadline(lottery, now)
-                if (bookingEnded || deadline <= now) {
-                    entrant.copy(status = WaitlistStatus.EXPIRED, responseDeadlineAt = null)
-                } else entrant.copy(responseDeadlineAt = deadline)
-            }
-        }
-
-        if (bookingEnded) {
-            val finalized = expired.map { entrant ->
-                if (entrant.status == WaitlistStatus.WAITING) {
-                    store.addNotification(
-                        NotificationsController.lotteryOutcome(
-                            lottery.id, lottery.name, entrant.entrantId, entrant.name, selected = false
-                        )
-                    )
-                    entrant.copy(status = WaitlistStatus.NOT_SELECTED)
-                } else entrant
-            }
-            store.updateLottery(lottery.copy(status = LotteryStatus.COMPLETED, entrants = finalized))
-            return null
-        }
-
-        val occupiedOffers = expired.count {
-            it.status == WaitlistStatus.SELECTED || it.status == WaitlistStatus.BOOKED
-        }
-        val vacancies = (lottery.winnerCount - occupiedOffers).coerceAtLeast(0)
-        val selectedIds = expired
-            .filter { it.status == WaitlistStatus.WAITING }
-            .shuffled(random)
-            .take(vacancies)
-            .map { it.entrantId }
-            .toSet()
-        val updated = expired.map { entrant ->
-            if (entrant.entrantId in selectedIds) {
-                entrant.copy(
-                    status = WaitlistStatus.SELECTED,
-                    responseDeadlineAt = responseDeadline(lottery, now)
-                )
-            } else entrant
-        }
-        store.updateLottery(lottery.copy(status = LotteryStatus.DRAWN, entrants = updated))
-        updated.filter { it.entrantId in selectedIds }.forEach { entrant ->
-            store.addNotification(
-                NotificationsController.lotteryOutcome(
-                    lotteryId = lottery.id,
-                    lotteryName = lottery.name,
-                    entrantId = entrant.entrantId,
-                    entrantName = entrant.name,
-                    selected = true
-                )
+        val result = if (today() > lottery.bookingEnd) {
+            LotteryDrawRules.finishBooking(lottery)
+        } else {
+            LotteryDrawRules.draw(
+                lottery = lottery,
+                today = today(),
+                now = now,
+                requesterId = store.uid,
+                manual = false,
+                random = random
             )
         }
+        val updated = result.lottery ?: return result.error
+        store.updateLottery(updated)
+        result.notifications.forEach(store::addNotification)
         return null
     }
 
-    private fun responseDeadline(lottery: Lottery, now: Long): Long {
-        val windowEnd = now + lottery.responseWindowHours.coerceAtLeast(1).toLong() * 60L * 60L * 1000L
-        val endOfBooking = try {
-            val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
-            val date = parser.parse(lottery.bookingEnd) ?: return windowEnd
-            java.util.Calendar.getInstance().apply {
-                time = date
-                set(java.util.Calendar.HOUR_OF_DAY, 23)
-                set(java.util.Calendar.MINUTE, 59)
-                set(java.util.Calendar.SECOND, 59)
-                set(java.util.Calendar.MILLISECOND, 999)
-            }.timeInMillis
-        } catch (_: Exception) {
-            windowEnd
-        }
-        return minOf(windowEnd, endOfBooking)
-    }
+    /** Starts an owner-initiated draw in a Firestore transaction. */
+    fun drawNow(lotteryId: String) = store.drawLotteryNow(lotteryId, store.uid)
 
 }

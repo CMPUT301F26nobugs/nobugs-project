@@ -1,3 +1,5 @@
+// Purpose: Defines the model/view observer interfaces used for state-change updates.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.model
 
 /**

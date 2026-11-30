@@ -1,3 +1,5 @@
+// Purpose: Observes notification model changes and exposes them to the UI.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.views
 
 import androidx.compose.runtime.getValue
@@ -22,6 +24,7 @@ class NotificationView(private val repository: DasCampRepository) : ModelView {
         notifications = repository.notifications.toList()
     }
 
+    /** Stops watching the repository. Call when the screen closes. */
     fun remove() {
         repository.removeView(this)
     }

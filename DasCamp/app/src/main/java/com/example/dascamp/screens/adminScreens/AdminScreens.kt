@@ -1,7 +1,10 @@
+// Purpose: Implements administrator dashboards and management screens.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.screens.adminScreens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -46,6 +50,8 @@ import androidx.navigation.compose.rememberNavController
 import com.example.dascamp.screens.BigButton
 import com.example.dascamp.screens.EmptyCard
 import com.example.dascamp.screens.EmptyValue
+import com.example.dascamp.screens.formatDateRangeForDisplay
+import com.example.dascamp.screens.formatTimestampForDisplay
 import com.example.dascamp.screens.LocalCurrentUser
 import com.example.dascamp.ui.theme.DasCampTheme
 import androidx.compose.ui.window.Dialog
@@ -143,24 +149,30 @@ fun AdminDashboard(navController: NavController, onSignOut: () -> Unit = {}) {
         // Campsite button & profiles button container
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Campsite list button
             BigButton(
                 onClickAction = { navController.navigate(AdminRoutes.CAMPSITE_LIST) },
                 icon = Icons.Default.LocationOn,
                 iconDesc = "campsites",
-                label = "View\nCampsites"
+                label = "View\nCampsites",
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = 150.dp)
+                    .aspectRatio(1f)
             )
-
-            Spacer(modifier = Modifier.padding(8.dp))
 
             // Profile list button
             BigButton(
                 onClickAction = { navController.navigate(AdminRoutes.PROFILE_LIST) },
                 icon = Icons.Default.Person,
                 iconDesc = "profiles",
-                label = "View\nProfiles"
+                label = "View\nProfiles",
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = 150.dp)
+                    .aspectRatio(1f)
             )
         }
 
@@ -500,25 +512,34 @@ fun NotificationLog(navController: NavController) {
             horizontalArrangement = Arrangement.Center
         ) { Text(text = "Notification Logs", style = MaterialTheme.typography.titleLarge) }
 
-        // User requests for campsites
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { navController.navigate(AdminRoutes.REQUEST_LOG) }
-        ) { Text("Campsite Requests") }
-
-        // Approved requests
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { navController.navigate(AdminRoutes.APPROVED_LOG) }
-        ) { Text("Approved Requests") }
-
-        // Other
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { navController.navigate(AdminRoutes.OTHER_LOG) }
-        ) { Text("Other") }
+        // Create a button for each notification type
+        NotificationType.entries.forEach { type ->
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { navController.navigate(AdminRoutes.log(type)) }
+            ) { Text(type.label()) }
+        }
     }
 }
+
+/**
+ * Log of notifications of a single [NotificationType].
+ *
+ * @param navController used for navigation
+ * @param type the notification type to show
+ */
+@Composable
+fun TypeLog(
+    navController: NavController,
+    type: NotificationType,
+    store: CampStore? = null
+) {
+    LogScreen(navController, type.label(), store) { it.type == type }
+}
+
+/** "LOTTERY_USE_REQUEST" -> "Lottery use request" */
+private fun NotificationType.label() =
+    name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
 
 /**
  * Lists users whose owner application is pending, with approve and deny actions.
@@ -665,11 +686,7 @@ private fun LogScreen(
         notes.forEach { note ->
 
             // Time sent
-            val time = note.sentAt.toLongOrNull()?.let {
-                // Format the time to display as "yyyy-MM-dd HH:mm"
-                java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
-                    .format(java.util.Date(it))
-            } ?: "Unknown Time" // display "Unknown Time" if it cannot be formatted.
+            val time = formatTimestampForDisplay(note.sentAt) ?: "Unknown Time"
 
             val sender = if (note.senderId.isBlank()) "System"
                 else store?.userById(note.senderId)?.displayName() ?: note.senderId
@@ -777,6 +794,29 @@ private fun AdminCampsiteSummaryCard(campsite: Campsite, onClick: () -> Unit){
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            StoredImage(
+                path = campsite.imageUri,
+                contentDescription = campsite.name,
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(RoundedCornerShape(10.dp)),
+                contentScale = ContentScale.Crop
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Image,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -797,7 +837,12 @@ private fun AdminCampsiteSummaryCard(campsite: Campsite, onClick: () -> Unit){
                 color = MaterialTheme.colorScheme.secondaryContainer
             ) {
                 Text(
-                    text = "★ ${"%.1f".format(campsite.rating)}",
+                    text = if (campsite.ratingCount > 0) {
+                        "★ ${"%.1f".format(campsite.rating)} · " +
+                            "${campsite.ratingCount} reviews"
+                    } else {
+                        "Not rated yet"
+                    },
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -972,7 +1017,7 @@ fun AdminViewCampsite(
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
-                        text = readableCoordinates(campsite.latitude, campsite.longitude),
+                        text = "Coordinates: " + readableCoordinates(campsite.latitude, campsite.longitude),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1078,7 +1123,7 @@ fun AdminViewCampsite(
         } else {
             campsite.availability.forEach { range ->
                 Text(
-                    "Open  ${range.start}  to  ${range.end}",
+                    "Open  ${formatDateRangeForDisplay(range.start, range.end)}",
                     style = MaterialTheme.typography.bodyMedium
                 )
             }

@@ -1,3 +1,5 @@
+// Purpose: Defines notification categories and Firestore-serializable notification records.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.model
 
 /**
@@ -29,6 +31,8 @@ enum class NotificationType {
  * @property senderId id of the user or system that sent the notification
  * @property recipientId id of the user the notification is addressed to
  * @property type what kind of event this notification represents
+ * @property batchId shared identifier for recipient records created by one owner send
+ * @property winCelebrationDismissed whether the separate win celebration was dismissed
  */
 data class Notification(
     val id: String = "",
@@ -41,6 +45,8 @@ data class Notification(
     val sentAt: String = "",
     val senderId: String = "",
     val recipientId: String = "",
-    val type: NotificationType = NotificationType.OWNER_MESSAGE
+    val type: NotificationType = NotificationType.OWNER_MESSAGE,
+    /** Whether the separate win celebration has been dismissed. */
+    val winCelebrationDismissed: Boolean = true
 )
 

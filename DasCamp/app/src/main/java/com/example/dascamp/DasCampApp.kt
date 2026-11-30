@@ -1,3 +1,5 @@
+// Purpose: Composes app navigation, shared state, and role-specific screens.
+// Known outstanding issues: None recorded.
 package com.example.dascamp
 
 import android.content.pm.PackageManager
@@ -6,6 +8,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -24,6 +27,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.dascamp.controllers.AdminController
 import com.example.dascamp.controllers.CampsiteController
@@ -36,6 +40,7 @@ import com.example.dascamp.controllers.ScheduleController
 import com.example.dascamp.model.DasCampRepository
 import com.example.dascamp.model.DeviceSession
 import com.example.dascamp.screens.LocalCurrentUser
+import com.example.dascamp.screens.LotteryWinCelebrationHost
 import com.example.dascamp.screens.SignUpScreen
 import com.example.dascamp.screens.adminScreens.AdminCampsiteList
 import com.example.dascamp.screens.adminScreens.AdminDashboard
@@ -83,14 +88,20 @@ import com.example.dascamp.screens.ownerScreens.OwnerReservationDetails
 import com.example.dascamp.screens.ownerScreens.OwnerReservations
 import com.example.dascamp.screens.ownerScreens.OwnerRoutes
 import com.example.dascamp.screens.ownerScreens.OwnerSendNotification
+import com.example.dascamp.ui.theme.DasCampTheme
 import com.example.dascamp.views.ReservationView
 import com.example.dascamp.views.NotificationView
 import java.util.concurrent.TimeUnit
 import android.Manifest
 import androidx.navigation.navArgument
+import com.example.dascamp.model.NotificationType
+import com.example.dascamp.screens.adminScreens.TypeLog
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.messaging.FirebaseMessaging
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
 
 /**
  * Root composable of the app: creates the repository and controllers, decides where a
@@ -123,6 +134,7 @@ import com.google.firebase.messaging.FirebaseMessaging
 fun DasCampApp() {
     // Page Navigation
     val navController = rememberNavController()
+    val currentBackStackEntry by navController.currentBackStackEntryAsState()
     val startDestination = "signUpScreen"
     val context = LocalContext.current
 
@@ -166,6 +178,7 @@ fun DasCampApp() {
     // request handles lotteries that are already due; periodic work catches
     // registration periods that end later.
     LaunchedEffect(Unit) {
+        createAlertChannel(context)
         val workManager = WorkManager.getInstance(context.applicationContext)
         workManager.enqueueUniqueWork(
             LotteryDrawWorker.IMMEDIATE_WORK_NAME,
@@ -218,13 +231,16 @@ fun DasCampApp() {
         }
     }
 
-    // Provide the local user to the navhost
-    CompositionLocalProvider(LocalCurrentUser provides repository.currentUser) {
-        NavHost(
-            navController = navController,
-            startDestination = startDestination,
-            modifier = Modifier.fillMaxSize()
-        ) {
+    val darkTheme = repository.currentUser?.darkMode ?: isSystemInDarkTheme()
+
+    DasCampTheme(darkTheme = darkTheme) {
+        // Provide the local user to the navhost
+        CompositionLocalProvider(LocalCurrentUser provides repository.currentUser) {
+            NavHost(
+                navController = navController,
+                startDestination = startDestination,
+                modifier = Modifier.fillMaxSize()
+            ) {
             // First-time download landing page (i.e. devices not in FireBase)
             composable("signUpScreen") {
                 SignUpScreen(navController, repository, deviceId, onSignedIn = signIn)
@@ -318,9 +334,11 @@ fun DasCampApp() {
                 AdminViewProfile(navController, type, repository, uid)     // show the screen
             }
             composable(AdminRoutes.NOTIFICATION_LOG) { NotificationLog(navController) }
-            composable(AdminRoutes.REQUEST_LOG) { RequestLog(navController, repository) }
-            composable(AdminRoutes.APPROVED_LOG) { ApprovedLog(navController, repository) }
-            composable(AdminRoutes.OTHER_LOG) { OtherLog(navController, repository) }
+            composable(AdminRoutes.NOTIFICATION_TYPE_LOG) { entry ->
+                val type = entry.arguments?.getString("type")
+                    ?.let { runCatching { NotificationType.valueOf(it) }.getOrNull() }
+                if (type != null) TypeLog(navController, type, repository)
+            }
             composable(AdminRoutes.CAMPSITE_LIST) { AdminCampsiteList(navController, repository) }
             composable(AdminRoutes.CAMPSITE) { entry ->
                 val campsiteId = entry.arguments?.getString("campsiteId") ?: ""
@@ -337,6 +355,27 @@ fun DasCampApp() {
                 AdminViewMessage(navController, repository)
             }
             composable(AdminRoutes.OWNER_APPLICATIONS) { AdminOwnerApplications(navController, repository, adminController) }
+            }
         }
+        if (signedIn &&
+            currentBackStackEntry?.destination?.route != "signUpScreen"
+        ) {
+            LotteryWinCelebrationHost(notificationsController)
+        }
+    }
+}
+
+/**
+ * Creates the "DasCamp alerts" notification channel so the phone can show push notifications.
+ * Only needed on Android 8 and newer.
+ *
+ * @param context used to reach the phone's notification manager
+ */
+fun createAlertChannel(context: Context) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val channel = NotificationChannel(
+            "dascamp_alerts", "DasCamp alerts", NotificationManager.IMPORTANCE_HIGH
+        )
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 }

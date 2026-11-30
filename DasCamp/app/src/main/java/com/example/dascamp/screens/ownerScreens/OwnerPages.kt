@@ -1,3 +1,5 @@
+// Purpose: Implements owner dashboards, campsite management, lotteries, and reservation screens.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.screens.ownerScreens
 
 import android.content.Intent
@@ -5,10 +7,13 @@ import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +36,7 @@ import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Edit
@@ -42,10 +48,12 @@ import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -53,6 +61,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import com.example.dascamp.screens.formatDateRangeForDisplay
+import com.example.dascamp.screens.formatDateForDisplay
+import com.example.dascamp.screens.formatTimestampForDisplay
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -76,6 +87,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.dascamp.controllers.ProfileController
 import com.example.dascamp.controllers.CampImages
+import com.example.dascamp.controllers.LotteryController
 import com.example.dascamp.controllers.LotteryNotificationAudience
 import com.example.dascamp.controllers.LotteryProposalController
 import com.example.dascamp.controllers.MessageController
@@ -88,6 +100,7 @@ import com.example.dascamp.model.CampsiteFormState
 import com.example.dascamp.model.DasCampRepository
 import com.example.dascamp.model.DateRange
 import com.example.dascamp.model.LotteryFormState
+import com.example.dascamp.model.LotteryDrawRules
 import com.example.dascamp.model.LotteryProposal
 import com.example.dascamp.model.LotteryProposalAction
 import com.example.dascamp.model.LotteryProposalStatus
@@ -96,6 +109,7 @@ import com.example.dascamp.model.NotificationType
 import com.example.dascamp.model.OwnerApprovalStatus
 import com.example.dascamp.model.Reservation
 import com.example.dascamp.model.ReservationStatus
+import com.example.dascamp.model.WaitlistStatus
 import com.example.dascamp.model.formatPrice
 import com.example.dascamp.model.label
 import com.example.dascamp.screens.BigButton
@@ -106,6 +120,7 @@ import com.example.dascamp.screens.DatePickerField
 import com.example.dascamp.screens.ProfileAction
 import com.example.dascamp.screens.StoredImage
 import com.example.dascamp.screens.entrantScreens.EntrantCalendarGrid
+import com.example.dascamp.screens.entrantScreens.readableCoordinates
 import com.example.dascamp.views.MessageView
 import com.example.dascamp.views.ProfileView
 import com.example.dascamp.views.ReservationView
@@ -114,6 +129,7 @@ import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.layout.heightIn
 
 /**
  * Owner home. The two large buttons open the campsite list and the lottery list.
@@ -136,18 +152,29 @@ fun OwnerDashboard(
         ) {
             Text(text = "Welcome Back, $firstName", style = MaterialTheme.typography.titleLarge)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
             BigButton(
                 { navController.openOwnerTab(OwnerRoutes.CAMPSITES) },
                 Icons.Default.Place,
                 "My campsites",
-                "My\nCampsites"
+                "My\nCampsites",
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = 150.dp)
+                    .aspectRatio(1f)
             )
             BigButton(
                 { navController.navigate(OwnerRoutes.LOTTERIES) },
                 Icons.Default.DateRange,
                 "My lotteries",
-                "My\nLotteries"
+                "My\nLotteries",
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = 150.dp)
+                    .aspectRatio(1f)
             )
         }
         Column(
@@ -226,22 +253,82 @@ fun OwnerCampsitesList(
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search") },
             singleLine = true
         )
-        TextButton(onClick = { navController.navigate(OwnerRoutes.ADD) }) {
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { navController.navigate(OwnerRoutes.ADD) }
+        ) {
             Icon(Icons.Default.Add, contentDescription = null)
+            Spacer(modifier = Modifier.width(8.dp))
             Text("Add Campsite")
         }
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 8.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
         if (repository != null && !repository.campsitesLoaded) {
             Text("Loading campsites…")
         } else if (shown.isEmpty()) {
             Text("No campsites found")
         } else {
             shown.forEach { campsite ->
-                TextButton(
-                    onClick = {
-                        repository?.openCampsiteId = campsite.id
-                        navController.navigate(OwnerRoutes.CAMPSITE)
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            repository?.openCampsiteId = campsite.id
+                            navController.navigate(OwnerRoutes.CAMPSITE)
+                        },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Place,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                campsite.name.ifBlank { "Untitled campsite" },
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            if (campsite.location.isNotBlank()) {
+                                Text(
+                                    campsite.location,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                            Text(
+                                "Capacity: ${campsite.maxOccupancy} · " +
+                                    if (campsite.ratingCount > 0) {
+                                        "★ ${"%.1f".format(campsite.rating)} · " +
+                                            "${campsite.ratingCount} reviews"
+                                    } else {
+                                        "Not rated yet"
+                                    },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            Icons.Default.ChevronRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                ) { Text(campsite.name.ifBlank { "Untitled campsite" }) }
+                }
             }
         }
     }
@@ -258,6 +345,7 @@ fun OwnerCampsite(
 ) {
     val scope = rememberCoroutineScope()
     val campsite = repository?.campsites?.find { it.id == repository.openCampsiteId }
+    var showDeleteConfirmation by rememberSaveable { mutableStateOf(false) }
 
     if (campsite == null){
         OwnerPage(navController, showBack = true ) {
@@ -271,43 +359,72 @@ fun OwnerCampsite(
             StoredImage(
                 path = campsite.imageUri,
                 contentDescription = campsite.name,
-                modifier = Modifier.fillMaxWidth().height(400.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp),
                 contentScale = ContentScale.Fit
             ) {}
         }
 
-        //Location
-        Text("Location", style = MaterialTheme.typography.titleMedium)
-        Text(campsite.location)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("Campsite details", style = MaterialTheme.typography.titleMedium)
+                Text("Location", style = MaterialTheme.typography.labelMedium)
+                Text(campsite.location)
+                Text("Price per night", style = MaterialTheme.typography.labelMedium)
+                Text("\$${formatPrice(campsite.pricePerNight)}")
+                Text("Maximum guests", style = MaterialTheme.typography.labelMedium)
+                Text(campsite.maxOccupancy.toString())
+                Text("Tags", style = MaterialTheme.typography.labelMedium)
+                Text(campsite.tags.joinToString(", ").ifBlank { "None" })
+                Text("Description", style = MaterialTheme.typography.labelMedium)
+                Text(campsite.description.ifBlank { "No description provided" })
+            }
+        }
 
-        //Price
-        Text("Price per Night", style = MaterialTheme.typography.titleMedium)
-        Text("$" + formatPrice(campsite.pricePerNight))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Rules and cancellation", style = MaterialTheme.typography.titleMedium)
+                Text("Rules", style = MaterialTheme.typography.labelMedium)
+                Text(campsite.rules.ifBlank { "No rules provided" })
+                Text("Cancellation policy", style = MaterialTheme.typography.labelMedium)
+                Text(campsite.cancellationPolicy.ifBlank { "No cancellation policy provided" })
+            }
+        }
 
-        //Maximum guests
-        Text("Maximum Guests", style = MaterialTheme.typography.titleMedium)
-        Text(campsite.maxOccupancy.toString())
-
-        //Tags
-        Text("Tags", style = MaterialTheme.typography.titleMedium)
-        Text(campsite.tags.joinToString(", "))
-
-        //Description
-        Text("Description", style = MaterialTheme.typography.titleMedium)
-        Text(campsite.description)
-
-        //Rules
-        Text("Rules", style = MaterialTheme.typography.titleMedium)
-        Text(campsite.rules)
-
-        //Cancellation
-        Text("Cancellation", style = MaterialTheme.typography.titleMedium)
-        Text(campsite.cancellationPolicy)
-
-        //Availability
-        Text("Availability", style = MaterialTheme.typography.titleMedium)
-        for (range in campsite.availability){
-            Text(range.start + " to " + range.end)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Availability", style = MaterialTheme.typography.titleMedium)
+                if (campsite.availability.isEmpty()) {
+                    Text("No availability dates listed")
+                } else {
+                    campsite.availability.forEach { range ->
+                        Text(formatDateRangeForDisplay(range.start, range.end))
+                    }
+                }
+            }
         }
 
         //Button Edit
@@ -341,18 +458,49 @@ fun OwnerCampsite(
         ) { Text("Create lottery") }
 
         //Delete button
-        Button(
+        OutlinedButton(
             modifier = Modifier.fillMaxWidth(),
-            onClick = {
-                scope.launch {
-                    withContext(Dispatchers.IO) {
-                        CampImages.delete(CampImages.campsitePath(campsite.id))
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer
+            ),
+            border = BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.error
+            ),
+            onClick = { showDeleteConfirmation = true }
+        ) { Text("Delete campsite") }
+    }
+
+    if (showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmation = false },
+            title = { Text("Delete campsite?") },
+            text = {
+                Text("Delete ${campsite.name}? This action cannot be undone.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirmation = false
+                        scope.launch {
+                            withContext(Dispatchers.IO) {
+                                CampImages.delete(CampImages.campsitePath(campsite.id))
+                            }
+                            repository?.deleteCampsite(campsite)
+                            navController.popBackStack()
+                        }
                     }
-                    repository?.deleteCampsite(campsite)
-                    navController.popBackStack()
+                ) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirmation = false }) {
+                    Text("Cancel")
                 }
             }
-        ) { Text("Delete campsite") }
+        )
     }
 }
 /** Empty publish form. Publish opens the blank details page. The fields are not stored. */
@@ -413,21 +561,42 @@ private fun CampsiteForm(
             startLongitude = -113.49
         }
 
-        CampsiteMap(
-            latitude = startLatitude,
-            longitude = startLongitude,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp),
-            onLocationPicked = {
-                pickedLatitude, pickedLongitude ->
-                form = form.copy(
-                    latitude = pickedLatitude.toString(),
-                    longitude = pickedLongitude.toString()
-                )
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp)
+        ){
+            Column{
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                        .clipToBounds()
+                ){
+                    CampsiteMap(
+                        latitude = startLatitude,
+                        longitude = startLongitude,
+                        modifier = Modifier.fillMaxWidth(),
+                        onLocationPicked = {pickedLatitude, pickedLongitude ->
+                            form = form.copy(
+                                latitude = pickedLatitude.toString(),
+                                longitude = pickedLongitude.toString()
+                            )
+                        }
+                    )
+                }
+                Column(modifier = Modifier.padding(12.dp)){
+                    Text(
+                        text = form.location.ifBlank {"Campsite pin"},
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        text = "Picked: " + readableCoordinates(startLatitude, startLongitude),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
-        )
-        Text("Picked: " + form.latitude + ", " + form.longitude)
+        }
 
         FormField("Amenities", form.description, onValueChange = { typed -> form = form.copy(description = typed) })
         FormField("Maximum occupancy", form.maxOccupancy, onValueChange = { typed -> form = form.copy(maxOccupancy = typed) })
@@ -462,7 +631,7 @@ private fun CampsiteForm(
         StoredImage(
             path = form.imageUri,
             contentDescription = "Campsite Photo",
-            modifier = Modifier.fillMaxWidth().height(400.dp),
+            modifier = Modifier.fillMaxWidth().heightIn( max = 400.dp),
             contentScale = ContentScale.Fit
                 ) {
             Text("No photo yet")
@@ -531,7 +700,14 @@ private fun CampsiteForm(
     }
 }
 
-// Booked dates for one campsite. controller picks the active reservation
+/**
+ * Owner page showing a calendar of booked and open dates for one campsite (US 02.06.01).
+ *
+ * @param navController used for the back button
+ * @param repository where the campsite and reservations come from
+ * @param scheduleController finds the booked reservations
+ * @param reservationView keeps the list up to date
+ */
 @Composable
 fun OwnerBookedDates(navController: NavController, repository: DasCampRepository? = null, scheduleController: ScheduleController? = null, reservationView: ReservationView? = null) {
     val campsite = repository?.campsites?.find { it.id == repository.openCampsiteId }
@@ -566,7 +742,7 @@ fun OwnerBookedDates(navController: NavController, repository: DasCampRepository
             Text("No booked dates")
         }else{
             for (reservation in booked){
-                Text(reservation.startDate + " to " + reservation.endDate + " · " + reservation.entrantName)
+                Text("${formatDateRangeForDisplay(reservation.startDate, reservation.endDate)} · ${reservation.entrantName}")
             }
         }
     }
@@ -590,7 +766,8 @@ fun OwnerMapLocation(navController: NavController, repository: DasCampRepository
             Box(modifier = Modifier
                 .fillMaxWidth()
                 .height(300.dp)
-                .clipToBounds()){
+                .clip(RoundedCornerShape(16.dp))
+            ){
                 CampsiteMap(
                     latitude = campsite.latitude,
                     longitude = campsite.longitude,
@@ -600,7 +777,7 @@ fun OwnerMapLocation(navController: NavController, repository: DasCampRepository
                 )
             }
 
-            Text("Location Coordinates: " + campsite.latitude + ", " + campsite.longitude)
+            Text("Location Coordinates: " + readableCoordinates(campsite.latitude, campsite.longitude))
 
             Button(
                 modifier = Modifier.fillMaxWidth(),
@@ -725,15 +902,75 @@ fun OwnerLotteryList(navController: NavController, repository: DasCampRepository
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search") },
             singleLine = true
         )
-        TextButton(onClick = { navController.navigate(OwnerRoutes.CREATE) }) {
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { navController.navigate(OwnerRoutes.CREATE) }
+        ) {
             Icon(Icons.Default.Add, contentDescription = null)
+            Spacer(modifier = Modifier.width(8.dp))
             Text("Create Lottery")
         }
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 8.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
         shown.forEach { lottery ->
-            TextButton(onClick = {
-                repository?.openLotteryId = lottery.id
-                navController.navigate(OwnerRoutes.LOTTERY)
-            }) { Text(lottery.name) }
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        repository?.openLotteryId = lottery.id
+                        navController.navigate(OwnerRoutes.LOTTERY)
+                    },
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        Icons.Default.DateRange,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            lottery.name.ifBlank { "Untitled lottery" },
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            lottery.status.label(),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            "Registration: ${formatDateRangeForDisplay(lottery.registrationStart, lottery.registrationEnd)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "${lottery.winnerCount} winner spots",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        Icons.Default.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
     }
 }
@@ -763,14 +1000,18 @@ fun OwnerEditLottery(navController: NavController, repository: DasCampRepository
 @Composable
 fun OwnerLotteryDetails(navController: NavController, repository: DasCampRepository? = null) {
     val lottery = repository?.let { repo -> repo.lotteries.find { it.id == repo.openLotteryId } }
+    val lotteryController = remember(repository) { repository?.let { LotteryController(it) } }
+    var showDrawConfirmation by rememberSaveable(lottery?.id) { mutableStateOf(false) }
+    var drawing by remember(lottery?.id) { mutableStateOf(false) }
+    var drawMessage by rememberSaveable(lottery?.id) { mutableStateOf("") }
     OwnerPage(navController, showBack = true) {
         if (lottery == null) {
             Text("Lottery not found")
             return@OwnerPage
         }
         Text(lottery.name, style = MaterialTheme.typography.titleLarge)
-        Text("Registration: ${lottery.registrationStart} to ${lottery.registrationEnd}")
-        Text("Booking: ${lottery.bookingStart} to ${lottery.bookingEnd}")
+        Text("Registration: ${formatDateRangeForDisplay(lottery.registrationStart, lottery.registrationEnd)}")
+        Text("Booking: ${formatDateRangeForDisplay(lottery.bookingStart, lottery.bookingEnd)}")
         Text("Winner count: ${lottery.winnerCount} · ${lottery.status.label()}")
         Text("Campsites in this period", style = MaterialTheme.typography.titleMedium)
         lottery.campsiteIds.forEach { siteId ->
@@ -785,9 +1026,39 @@ fun OwnerLotteryDetails(navController: NavController, repository: DasCampReposit
         if (ownerCount > 1) {
             Text("Shared lottery: campsites from $ownerCount owners")
         }
-        Button(
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { navController.navigate(OwnerRoutes.EDIT_LOTTERY) }) { Text("Edit lottery") }
+        val isCreator = lottery.creatorId.isNotBlank() && lottery.creatorId == repository?.uid
+        val now = System.currentTimeMillis()
+        val occupiedSpots = lottery.entrants.count {
+            it.status == WaitlistStatus.BOOKED ||
+                (it.status == WaitlistStatus.SELECTED &&
+                    (it.responseDeadlineAt == null || it.responseDeadlineAt > now))
+        }
+        val availableSpots = (lottery.winnerCount - occupiedSpots).coerceAtLeast(0)
+        val waitingCount = lottery.entrants.count { it.status == WaitlistStatus.WAITING }
+        val bookingPeriodOpen = LotteryDrawRules.today() <= lottery.bookingEnd
+        if (lottery.creatorId.isBlank()) {
+            Text(
+                "The lottery creator has not been recorded. Creator-only actions are unavailable until this lottery is migrated."
+            )
+        } else if (!isCreator) {
+            Text("Only the lottery creator can edit this lottery or draw winners.")
+        }
+        if (isCreator) {
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { navController.navigate(OwnerRoutes.EDIT_LOTTERY) }
+            ) { Text("Edit lottery") }
+            if (lottery.status != LotteryStatus.COMPLETED) {
+                Button(
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !drawing && bookingPeriodOpen && availableSpots > 0 && waitingCount > 0,
+                    onClick = { showDrawConfirmation = true }
+                ) {
+                    Text(if (lottery.status == LotteryStatus.OPEN) "Draw winners now" else "Draw replacement winners")
+                }
+            }
+            if (drawMessage.isNotBlank()) Text(drawMessage)
+        }
         Button(
             modifier = Modifier.fillMaxWidth(),
             onClick = { navController.navigate(OwnerRoutes.SEND) }) { Text("Notify the waiting list") }
@@ -815,6 +1086,54 @@ fun OwnerLotteryDetails(navController: NavController, repository: DasCampReposit
                     }) { Text("Message") }
                 }
             }
+        }
+        if (showDrawConfirmation && isCreator) {
+            val today = LotteryDrawRules.today()
+            val effectiveBookingStart = minOf(lottery.bookingStart, today)
+            AlertDialog(
+                onDismissRequest = { if (!drawing) showDrawConfirmation = false },
+                title = {
+                    Text(if (lottery.status == LotteryStatus.OPEN) "Draw lottery winners?" else "Draw replacement winners?")
+                },
+                text = {
+                    Text(
+                        "This will draw up to $availableSpots waiting entrant(s) and send win notifications. " +
+                            "Booking will be open from ${formatDateForDisplay(effectiveBookingStart)} " +
+                            "through ${formatDateForDisplay(lottery.bookingEnd)}. Entrants who are never selected " +
+                            "will receive a loss notification when booking closes."
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        enabled = !drawing,
+                        onClick = {
+                            drawing = true
+                            drawMessage = "Drawing winners…"
+                            lotteryController?.drawNow(lottery.id)
+                                ?.addOnSuccessListener { result ->
+                                    drawing = false
+                                    showDrawConfirmation = false
+                                    drawMessage = result.error
+                                        ?: "Draw complete. Selected entrants have been notified."
+                                }
+                                ?.addOnFailureListener { error ->
+                                    drawing = false
+                                    drawMessage = error.localizedMessage ?: "Could not draw winners"
+                                }
+                                ?: run {
+                                    drawing = false
+                                    drawMessage = "Lottery service is unavailable"
+                                }
+                        }
+                    ) { Text("Draw now") }
+                },
+                dismissButton = {
+                    TextButton(
+                        enabled = !drawing,
+                        onClick = { showDrawConfirmation = false }
+                    ) { Text("Cancel") }
+                }
+            )
         }
     }
 }
@@ -866,6 +1185,16 @@ private fun LotteryForm(
     val defaultApprovalDeadline =
         proposalController?.defaultApprovalDeadline(form.registrationStart).orEmpty()
     OwnerPage(navController, showBack = true) {
+        if (existing != null && existing.creatorId != repository?.uid) {
+            Text(
+                if (existing.creatorId.isBlank()) {
+                    "The lottery creator has not been recorded. This lottery must be migrated before it can be edited."
+                } else {
+                    "Only the lottery creator can edit this lottery."
+                }
+            )
+            return@OwnerPage
+        }
         Text(title, style = MaterialTheme.typography.titleLarge)
         FormField("Lottery name", form.name, onValueChange = { typed -> form = form.copy(name = typed) })
         Text("Lottery period", style = MaterialTheme.typography.titleMedium)
@@ -949,7 +1278,9 @@ private fun LotteryForm(
                         ?.toSet()
                         ?: emptySet()
                 )
-                val lottery = built.lottery
+                val lottery = built.lottery?.copy(
+                    creatorId = existing?.creatorId ?: repository?.uid.orEmpty()
+                )
                 if (lottery == null) {
                     error = built.error
                 } else if (repository != null) {
@@ -1017,16 +1348,46 @@ fun OwnerReservations(navController: NavController, repository: DasCampRepositor
                 else OutlinedButton(onClick = { selected = label }) { Text(label) }
             }
         }
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 8.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
         if (reservations.isEmpty()) Text("No ${selected.lowercase()} reservations")
         reservations.forEach { reservation ->
-            OutlinedButton(
-                onClick = {
-                    repository?.openReservationId = reservation.id
-                    navController.navigate(OwnerRoutes.RESERVATION)
-                },
-                modifier = Modifier.fillMaxWidth()
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        repository?.openReservationId = reservation.id
+                        navController.navigate(OwnerRoutes.RESERVATION)
+                    },
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                )
             ) {
-                Text("${reservation.campsiteName} · ${reservation.entrantName} · ${reservation.startDate} to ${reservation.endDate}")
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        reservation.campsiteName,
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        "Entrant: ${reservation.entrantName}",
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        "Dates: ${formatDateRangeForDisplay(reservation.startDate, reservation.endDate)}",
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     }
@@ -1062,18 +1423,35 @@ fun OwnerReservationDetails(navController: NavController, repository: DasCampRep
     }
     OwnerPage(navController, showBack = true){
         Text("Reservation", style = MaterialTheme.typography.titleLarge)
-        Text("Campsite: " + reservation.campsiteName)
-        Text("Entrant: " + reservation.entrantName)
-        Text("Dates: " + reservation.startDate + " to " + reservation.endDate)
-        Text("Guests: " + reservation.guestCount)
-        Text("Status: " + reservation.status)
-        if(reservation.cancelReason != null){
-            Text("Reason: " + reservation.cancelReason)
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically){
-            Checkbox(checked = reservation.rulesAccepted, onCheckedChange = null)
-            Text("Rules & Policies Confirmed")
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(reservation.campsiteName, style = MaterialTheme.typography.titleMedium)
+                HorizontalDivider()
+                Text("Entrant", style = MaterialTheme.typography.labelMedium)
+                Text(reservation.entrantName)
+                Text("Dates", style = MaterialTheme.typography.labelMedium)
+                Text(formatDateRangeForDisplay(reservation.startDate, reservation.endDate))
+                Text("Guests", style = MaterialTheme.typography.labelMedium)
+                Text(reservation.guestCount.toString())
+                Text("Status", style = MaterialTheme.typography.labelMedium)
+                Text(reservation.status.toString())
+                reservation.cancelReason?.let { reason ->
+                    Text("Cancellation reason", style = MaterialTheme.typography.labelMedium)
+                    Text(reason)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = reservation.rulesAccepted, onCheckedChange = null)
+                    Text("Rules and policies confirmed")
+                }
+            }
         }
 
         if(reservation.status == ReservationStatus.ACTIVE){
@@ -1093,7 +1471,7 @@ fun OwnerReservationDetails(navController: NavController, repository: DasCampRep
                     }
                 }
             ) {Text("Reject Reservation")}
-            Text(message)
+            if (message.isNotBlank()) Text(message)
         }
         Button(
             modifier = Modifier.fillMaxWidth(),
@@ -1156,6 +1534,11 @@ fun OwnerNotifications(
                 Text("Outgoing")
             }
         }
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 8.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
         if (showingIncoming) {
             Text("Incoming notifications", style = MaterialTheme.typography.titleLarge)
             if (repository?.currentUser?.notificationsOn == false) {
@@ -1163,7 +1546,45 @@ fun OwnerNotifications(
             } else if (incoming.isEmpty()) {
                 Text("No incoming notifications")
             } else {
-                incoming.forEach { notification -> Text(notification.message) }
+                incoming.forEach { notification ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Notifications,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    notification.message,
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                                formatTimestampForDisplay(notification.sentAt)?.let { sentTime ->
+                                    Text(
+                                        sentTime,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         } else {
             Text("Sent notifications", style = MaterialTheme.typography.titleLarge)
@@ -1172,8 +1593,48 @@ fun OwnerNotifications(
             } else {
                 sentGroups.forEach { group ->
                     val first = group.first()
-                    Text(first.message)
-                    Text("Sent to ${group.size} entrant(s): ${group.joinToString { it.recipientName }}")
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Campaign,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    first.message,
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                                Text(
+                                    "Sent to ${group.size} entrant(s): " +
+                                        group.joinToString { it.recipientName },
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                formatTimestampForDisplay(first.sentAt)?.let { sentTime ->
+                                    Text(
+                                        sentTime,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1232,36 +1693,67 @@ fun OwnerLotteryApprovals(
             if (incoming.isEmpty()) Text("No campsite-use requests")
             incoming.forEach { proposal ->
                 val approval = proposal.ownerApprovals.first { it.ownerId == uid }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(proposal.lotteryDraft.name)
-                    Text(
-                        "Campsites: " + approval.campsiteIds.joinToString { campsiteId ->
-                            repository.campsites.firstOrNull { it.id == campsiteId }?.name
-                                ?: campsiteId
-                        }
-                    )
-                    Text("From ${proposal.creatorName}")
-                    val status = when {
-                        proposal.status == LotteryProposalStatus.REJECTED &&
-                            approval.status == OwnerApprovalStatus.DECLINED -> "Declined"
-                        proposal.status == LotteryProposalStatus.REJECTED -> "Rejected"
-                        proposal.status == LotteryProposalStatus.PUBLISHED -> "Published"
-                        proposal.status == LotteryProposalStatus.EXPIRED -> "Expired"
-                        proposal.status == LotteryProposalStatus.CANCELLED -> "Cancelled"
+                val status = when {
+                    proposal.status == LotteryProposalStatus.REJECTED &&
                         approval.status == OwnerApprovalStatus.DECLINED -> "Declined"
-                        approval.status == OwnerApprovalStatus.APPROVED -> "Approved"
-                        else -> "Pending"
-                    }
-                    Text(status)
-                    if (proposal.status == LotteryProposalStatus.PENDING &&
-                        approval.status == OwnerApprovalStatus.PENDING
+                    proposal.status == LotteryProposalStatus.REJECTED -> "Rejected"
+                    proposal.status == LotteryProposalStatus.PUBLISHED -> "Published"
+                    proposal.status == LotteryProposalStatus.EXPIRED -> "Expired"
+                    proposal.status == LotteryProposalStatus.CANCELLED -> "Cancelled"
+                    approval.status == OwnerApprovalStatus.DECLINED -> "Declined"
+                    approval.status == OwnerApprovalStatus.APPROVED -> "Approved"
+                    else -> "Pending"
+                }
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { confirm = proposal to true }) {
-                                Text("Approve")
-                            }
-                            OutlinedButton(onClick = { confirm = proposal to false }) {
-                                Text("Decline")
+                        Icon(
+                            Icons.Default.FactCheck,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                proposal.lotteryDraft.name,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                "Campsites: " + approval.campsiteIds.joinToString { campsiteId ->
+                                    repository.campsites.firstOrNull { it.id == campsiteId }?.name
+                                        ?: campsiteId
+                                }
+                            )
+                            Text("From ${proposal.creatorName}")
+                            Text(
+                                status,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            if (proposal.status == LotteryProposalStatus.PENDING &&
+                                approval.status == OwnerApprovalStatus.PENDING
+                            ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(onClick = { confirm = proposal to true }) {
+                                        Text("Approve")
+                                    }
+                                    OutlinedButton(onClick = { confirm = proposal to false }) {
+                                        Text("Decline")
+                                    }
+                                }
                             }
                         }
                     }
@@ -1270,19 +1762,51 @@ fun OwnerLotteryApprovals(
         } else {
             if (outgoing.isEmpty()) Text("No proposals created")
             outgoing.forEach { proposal ->
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(proposal.lotteryDraft.name)
-                    Text(proposal.status.name.lowercase().replaceFirstChar { it.uppercase() })
-                    if (proposal.status == LotteryProposalStatus.PENDING) {
-                        proposal.ownerApprovals.forEach { approval ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.FactCheck,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             Text(
-                                "${approval.ownerName}: " +
-                                    approval.status.name.lowercase()
-                                        .replaceFirstChar { it.uppercase() }
+                                proposal.lotteryDraft.name,
+                                style = MaterialTheme.typography.titleMedium
                             )
-                        }
-                        OutlinedButton(onClick = { confirmCancel = proposal }) {
-                            Text("Cancel proposal")
+                            Text(
+                                proposal.status.name.lowercase()
+                                    .replaceFirstChar { it.uppercase() },
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            if (proposal.status == LotteryProposalStatus.PENDING) {
+                                proposal.ownerApprovals.forEach { approval ->
+                                    Text(
+                                        "${approval.ownerName}: " +
+                                            approval.status.name.lowercase()
+                                                .replaceFirstChar { it.uppercase() }
+                                    )
+                                }
+                                OutlinedButton(onClick = { confirmCancel = proposal }) {
+                                    Text("Cancel proposal")
+                                }
+                            }
                         }
                     }
                 }
@@ -1300,7 +1824,9 @@ fun OwnerLotteryApprovals(
                     confirm = null
                     controller.respond(proposal.id, uid, approve)
                         .addOnSuccessListener { result ->
-                            if (result != LotteryProposalAction.UPDATED) {
+                            if (result == LotteryProposalAction.EXPIRED) {
+                                error = "The response deadline has passed. The proposal has expired."
+                            } else if (result != LotteryProposalAction.UPDATED) {
                                 error = "This request has already been handled or is unavailable."
                             }
                         }
@@ -1416,6 +1942,11 @@ fun OwnerMessageList(navController: NavController, repository: DasCampRepository
                 Icon(imageVector = Icons.Default.Search, contentDescription = "Search")
             },
             singleLine = true
+        )
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 8.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
         )
         if (threads.isEmpty()) Text("No conversations yet")
         threads.forEach { thread ->
@@ -1604,6 +2135,7 @@ fun OwnerProfile(
     var loaded by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     val profile = view.profile
+    val darkModeOn = profile?.darkMode ?: isSystemInDarkTheme()
     var imageMessage by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1737,6 +2269,28 @@ fun OwnerProfile(
                         notificationsOn = it
                         profileController?.setNotifications(it)
                     }
+                )
+            }
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Default.DarkMode,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(Modifier.width(12.dp))
+                Text("Dark mode", modifier = Modifier.weight(1f))
+                Switch(
+                    checked = darkModeOn,
+                    onCheckedChange = { profileController?.setDarkMode(it) }
                 )
             }
         }

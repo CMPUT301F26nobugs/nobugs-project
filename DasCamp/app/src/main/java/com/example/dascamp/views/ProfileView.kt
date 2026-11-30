@@ -1,3 +1,5 @@
+// Purpose: Observes profile model changes and exposes them to the UI.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.views
 
 import androidx.compose.runtime.getValue
@@ -35,7 +37,7 @@ class ProfileView(private val repository: DasCampRepository,
         profile = repository.currentUser
     }
 
-    // Stop watching
+    /** Stops watching the profile. Call when the screen closes. */
     fun remove() {
         repository.removeView(this)
     }

@@ -1,3 +1,5 @@
+// Purpose: Displays campsite locations and map-related UI.
+// Known outstanding issues: Map rendering requires valid coordinates and map configuration.
 package com.example.dascamp.screens
 
 import android.annotation.SuppressLint

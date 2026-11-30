@@ -1,3 +1,5 @@
+// Purpose: Basic Android instrumentation smoke test for the app package.
+// Known outstanding issues: This example test does not exercise app features.
 package com.example.dascamp
 
 import androidx.test.platform.app.InstrumentationRegistry

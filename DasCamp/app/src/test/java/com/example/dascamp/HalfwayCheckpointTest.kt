@@ -1,3 +1,5 @@
+// Purpose: Unit tests for model and controller behavior at the halfway checkpoint.
+// Known outstanding issues: Coverage is limited to the scenarios in this suite.
 package com.example.dascamp
 
 import com.example.dascamp.controllers.CampsiteController
@@ -66,6 +68,19 @@ class HalfwayCheckpointTest {
         bookingEnd = "2099-12-31",
         winnerCount = 1,
         status = LotteryStatus.OPEN
+    )
+    // A drawn lottery for camp-1 where the test entrant was selected (needed to book)
+    private fun drawnLottery(): Lottery = Lottery(
+        id = "lot-1",
+        name = "Summer draw",
+        campsiteIds = listOf("camp-1"),
+        registrationStart = "2020-01-01",
+        registrationEnd = "2020-01-02",
+        bookingStart = "2027-06-01",
+        bookingEnd = "2099-12-31",
+        winnerCount = 1,
+        status = LotteryStatus.DRAWN,
+        entrants = listOf(WaitlistEntrant(entrantId = entrantId, name = "Ada", status = WaitlistStatus.SELECTED))
     )
 
     // Set up a fresh store before every single test
@@ -346,7 +361,7 @@ class HalfwayCheckpointTest {
         // US 02.11.01 — must confirm rules before reserving
         val error = scheduleController.reserveDates(
             campsite = sampleCampsite(),
-            lottery = null,
+            lottery = drawnLottery(),
             entrantId = entrantId,
             entrantName = "Ada",
             startDate = "2027-06-01",
@@ -363,7 +378,7 @@ class HalfwayCheckpointTest {
         // US 02.11.01 — success path
         val error = scheduleController.reserveDates(
             campsite = sampleCampsite(),
-            lottery = null,
+            lottery = drawnLottery(),
             entrantId = entrantId,
             entrantName = "Ada",
             startDate = "2027-06-01",

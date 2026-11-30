@@ -1,3 +1,5 @@
+// Purpose: Defines shared-lottery proposal state and related notification data.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.model
 
 import java.util.UUID
@@ -15,6 +17,7 @@ enum class OwnerApprovalStatus {
 /** Result of attempting a transactional proposal action. */
 enum class LotteryProposalAction {
     UPDATED,
+    EXPIRED,
     NOT_FOUND,
     NOT_PENDING,
     NOT_AUTHORIZED,
@@ -22,6 +25,14 @@ enum class LotteryProposalAction {
     LOTTERY_ALREADY_EXISTS
 }
 
+/**
+ * One owner's answer to a shared lottery proposal (US 02.04.08).
+ *
+ * @property ownerId the owner being asked
+ * @property ownerName their name, shown on the screen
+ * @property campsiteIds their campsites in the lottery
+ * @property status pending, approved, or declined
+ */
 data class LotteryOwnerApproval(
     val ownerId: String = "",
     val ownerName: String = "",
@@ -33,6 +44,15 @@ data class LotteryOwnerApproval(
  * A proposed shared lottery remains here until all distinct campsite owners
  * approve it. Its draft is copied into the public lotteries collection only
  * when the proposal is published.
+ *
+ * @property id unique proposal identifier
+ * @property creatorId profile ID of the owner who created the proposal
+ * @property creatorName creator name saved for display
+ * @property lotteryDraft lottery details to publish after all required approvals
+ * @property ownerApprovals approval state for each distinct owner involved
+ * @property approvalDeadlineAt epoch milliseconds at the end of the selected approval-deadline date
+ * @property createdAt proposal creation time in epoch milliseconds
+ * @property status current proposal lifecycle status
  */
 data class LotteryProposal(
     val id: String = "",
@@ -45,7 +65,15 @@ data class LotteryProposal(
     val createdAt: Long = 0L,
     val status: LotteryProposalStatus = LotteryProposalStatus.PENDING
 ) {
-    /** Creates one notification record per distinct selected recipient. */
+    /**
+     * Creates one notification record per distinct selected recipient.
+     *
+     * @param type notification type to create
+     * @param message text to include in each notification
+     * @param senderId ID of the user or system sending the notification
+     * @param recipientIds owners to notify; defaults to the proposal's owners
+     * @return one notification for each selected owner found in this proposal
+     */
     fun notifications(
         type: NotificationType,
         message: String,

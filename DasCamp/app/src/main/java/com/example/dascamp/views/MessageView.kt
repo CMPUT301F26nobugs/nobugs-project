@@ -1,3 +1,5 @@
+// Purpose: Observes message model changes and exposes them to the UI.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.views
 
 import androidx.compose.runtime.getValue
@@ -55,6 +57,7 @@ class MessageView(private val repository: DasCampRepository) : ModelView {
             .sortedBy { it.orderingTimeMillis() }
     }
 
+    /** Stops watching the repository. Call when the screen closes. */
     fun remove() {
         repository.removeView(this)
     }

@@ -1,3 +1,5 @@
+// Purpose: Generates and interprets QR codes that identify campsite listings.
+// Known outstanding issues: Scanning requires camera permission and supported hardware.
 package com.example.dascamp.controllers
 
 import com.example.dascamp.model.Campsite
@@ -16,7 +18,7 @@ import com.google.zxing.qrcode.QRCodeWriter
  *
  * Collaborators: Campsite, ZXing (QRCodeWriter)
  *
- * Used by screens: OwnerQrCode it , EntrantQrCodeScreen
+ * Used by screens: OwnerQrCode, EntrantQrCodeScreen
  */
 class QrCodeController {
     private val prefix = "dascamp:campsite:"

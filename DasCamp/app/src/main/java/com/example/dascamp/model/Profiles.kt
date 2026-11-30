@@ -1,3 +1,5 @@
+// Purpose: Defines user profile data, role values, and owner-application statuses.
+// Known outstanding issues: Profile identification is device-based rather than username/password authentication.
 package com.example.dascamp.model
 
 import com.google.firebase.firestore.Exclude
@@ -41,9 +43,11 @@ object OwnerApplicationStatus {
  * @property email the user's email address
  * @property phoneNumber the user's phone number (empty string if not provided)
  * @property notificationsOn whether the user wants to receive notifications; defaults to true
+ * @property darkMode the user's theme preference; null means follow the device theme
  * @property entrant whether the user holds the [Role.ENTRANT] role
  * @property owner whether the user holds the [Role.OWNER] role
  * @property admin whether the user holds the [Role.ADMIN] role
+ * @property ownerApplication current owner-application state from [OwnerApplicationStatus]
  * @property profileImageUri path of the entrant's profile picture on this device,
  * or null when they have not added one. US 01.08.02
  */
@@ -54,6 +58,7 @@ data class User(
     val email: String = "",
     val phoneNumber: String = "",
     val notificationsOn: Boolean = true,
+    val darkMode: Boolean? = null,
     val entrant: Boolean = true, // by default users are entered as an entrant
     val owner: Boolean = false,
     val admin: Boolean = false,

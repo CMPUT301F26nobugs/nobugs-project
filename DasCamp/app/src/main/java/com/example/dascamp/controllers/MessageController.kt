@@ -1,3 +1,5 @@
+// Purpose: Creates and retrieves owner–entrant conversation messages.
+// Known outstanding issues: Message delivery requires Firestore connectivity.
 package com.example.dascamp.controllers
 
 import com.example.dascamp.model.CampStore
