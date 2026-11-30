@@ -1,3 +1,5 @@
+// Purpose: Checks campsite availability and reservation date conflicts.
+// Known outstanding issues: Date decisions use the device's current clock.
 package com.example.dascamp.controllers
 
 import com.example.dascamp.model.CampStore

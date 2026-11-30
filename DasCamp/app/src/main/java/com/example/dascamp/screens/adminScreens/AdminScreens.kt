@@ -1,3 +1,5 @@
+// Purpose: Implements administrator dashboards and management screens.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.screens.adminScreens
 
 import androidx.compose.foundation.background

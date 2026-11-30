@@ -1,3 +1,5 @@
+// Purpose: Resizes, stores, loads, and deletes image blobs in Firestore.
+// Known outstanding issues: Image operations require Firestore connectivity.
 package com.example.dascamp.controllers
 
 import android.content.Context

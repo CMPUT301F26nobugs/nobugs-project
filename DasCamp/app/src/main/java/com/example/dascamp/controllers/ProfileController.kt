@@ -1,3 +1,5 @@
+// Purpose: Coordinates profile creation, updates, role selection, and deletion.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.controllers
 
 import com.example.dascamp.model.CampStore

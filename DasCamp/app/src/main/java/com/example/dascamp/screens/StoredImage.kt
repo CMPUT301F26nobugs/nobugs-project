@@ -1,3 +1,5 @@
+// Purpose: Loads and displays images stored by the app or in Firestore.
+// Known outstanding issues: Display requires the referenced image to remain available.
 package com.example.dascamp.screens
 
 import android.graphics.BitmapFactory

@@ -1,3 +1,5 @@
+// Purpose: Coordinates approval requests for lotteries containing other owners' campsites.
+// Known outstanding issues: Proposal expiration depends on background-work availability.
 package com.example.dascamp.controllers
 
 import com.example.dascamp.model.CampStore

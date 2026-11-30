@@ -1,3 +1,5 @@
+// Purpose: Provides a reusable Compose date-picker field for date-entry forms.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.screens
 
 import androidx.compose.foundation.layout.Arrangement

@@ -1,3 +1,5 @@
+// Purpose: Displays profile creation and role-selection UI.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.screens
 
 import androidx.compose.foundation.background

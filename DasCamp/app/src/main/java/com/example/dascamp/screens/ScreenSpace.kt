@@ -1,3 +1,5 @@
+// Purpose: Defines shared spacing values for Compose screens.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.screens
 
 import androidx.compose.runtime.Composable

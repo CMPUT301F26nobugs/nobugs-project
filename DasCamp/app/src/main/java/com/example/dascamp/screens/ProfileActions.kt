@@ -1,3 +1,5 @@
+// Purpose: Provides reusable UI actions for profile-related flows.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.screens
 
 import androidx.compose.foundation.clickable

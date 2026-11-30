@@ -1,3 +1,5 @@
+// Purpose: Implements the Firestore-backed CampStore and observable model.
+// Known outstanding issues: Navigation selections remain here and should move to route arguments.
 package com.example.dascamp.model
 
 import android.util.Log

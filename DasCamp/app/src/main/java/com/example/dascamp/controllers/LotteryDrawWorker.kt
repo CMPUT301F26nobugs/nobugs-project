@@ -1,3 +1,5 @@
+// Purpose: Runs due lottery draws and booking-period cleanup through WorkManager.
+// Known outstanding issues: WorkManager may run later than its requested schedule.
 package com.example.dascamp.controllers
 
 import android.content.Context

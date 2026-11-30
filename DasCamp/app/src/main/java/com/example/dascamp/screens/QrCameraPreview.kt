@@ -1,3 +1,5 @@
+// Purpose: Embeds the camera preview used to scan campsite QR codes.
+// Known outstanding issues: Camera access requires permission and supported hardware.
 package com.example.dascamp.screens
 
 import android.util.Log

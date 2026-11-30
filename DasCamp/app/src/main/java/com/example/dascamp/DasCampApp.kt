@@ -1,3 +1,5 @@
+// Purpose: Composes app navigation, shared state, and role-specific screens.
+// Known outstanding issues: None recorded.
 package com.example.dascamp
 
 import android.content.pm.PackageManager

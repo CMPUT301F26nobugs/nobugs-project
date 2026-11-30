@@ -1,3 +1,5 @@
+// Purpose: Generates and interprets QR codes that identify campsite listings.
+// Known outstanding issues: Scanning requires camera permission and supported hardware.
 package com.example.dascamp.controllers
 
 import com.example.dascamp.model.Campsite

@@ -1,3 +1,5 @@
+// Purpose: Provides shared formatting and basic date-validation helpers.
+// Known outstanding issues: Date validation does not reject impossible calendar dates.
 package com.example.dascamp.model
 
 /**

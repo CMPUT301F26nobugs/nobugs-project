@@ -1,3 +1,5 @@
+// Purpose: Coordinates lottery creation, editing, waitlist participation, and drawing.
+// Known outstanding issues: Scheduled draws depend on Android background work.
 package com.example.dascamp.controllers
 
 import com.example.dascamp.model.CampStore

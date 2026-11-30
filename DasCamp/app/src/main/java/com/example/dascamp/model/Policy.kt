@@ -1,3 +1,5 @@
+// Purpose: Holds the policy and guideline text displayed in the app.
+// Known outstanding issues: The current text is starter guidance, not the approved final policy.
 package com.example.dascamp.model
 
 /**

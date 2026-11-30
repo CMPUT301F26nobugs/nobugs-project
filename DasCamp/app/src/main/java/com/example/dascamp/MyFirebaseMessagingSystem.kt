@@ -1,3 +1,5 @@
+// Purpose: Handles Firebase Cloud Messaging token updates and incoming push messages.
+// Known outstanding issues: Push delivery depends on Firebase project configuration.
 package com.example.dascamp
 
 import android.Manifest

@@ -1,3 +1,5 @@
+// Purpose: Coordinates campsite ratings, written reviews, and rating aggregates.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.controllers
 
 import com.example.dascamp.model.CampStore

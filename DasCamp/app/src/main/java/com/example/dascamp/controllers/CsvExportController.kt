@@ -1,3 +1,5 @@
+// Purpose: Reserved for coordinating CSV export actions.
+// Known outstanding issues: Export coordination is currently implemented in ReservationCsv.
 package com.example.dascamp.controllers
 
 /**

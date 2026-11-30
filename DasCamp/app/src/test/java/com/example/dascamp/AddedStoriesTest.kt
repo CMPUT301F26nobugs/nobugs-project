@@ -1,3 +1,5 @@
+// Purpose: Unit tests for user stories added after the earlier checkpoint.
+// Known outstanding issues: Coverage is limited to the scenarios in this suite.
 package com.example.dascamp
 
 import com.example.dascamp.controllers.AdminController

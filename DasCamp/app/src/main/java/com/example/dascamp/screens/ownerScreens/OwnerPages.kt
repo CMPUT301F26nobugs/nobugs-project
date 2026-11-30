@@ -1,3 +1,5 @@
+// Purpose: Implements owner dashboards, campsite management, lotteries, and reservation screens.
+// Known outstanding issues: None recorded.
 package com.example.dascamp.screens.ownerScreens
 
 import android.content.Intent
